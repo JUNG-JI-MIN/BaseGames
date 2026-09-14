@@ -185,6 +185,9 @@
   <ItemGroup>
     <None Include="Shaders\SolidRect.fs" />
     <None Include="Shaders\SolidRect.vs" />
+    <None Include="Shaders\Post.vs" />
+    <None Include="Shaders\Bloom.fs" />
+    <None Include="Shaders\Composite.fs" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CopyShaderAssets" AfterTargets="Build">

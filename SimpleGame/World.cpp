@@ -142,7 +142,7 @@ Point2 World::Project(double x, double y, float height, const Renderer& r) const
         r.Height() * .54f + (static_cast<float>((dx + dy) * 16) - height) * m_Zoom};
 }
 
-void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float time, bool player) const
+void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float time, bool player, float emission) const
 {
     const float s = m_Zoom;
     auto point = [=](float x, float y) -> Point2 { return {p.x + x*s, p.y + y*s}; };
@@ -165,13 +165,12 @@ void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float ti
         rect(-1,-22,3,37,wood);
         quad({-29,-16},{0,-1},{0,-5},{-29,-20}, wood);
         quad({-20,5},{-10,10},{-10,-13},{-20,-18}, wood);
-        quad({9,-9},{19,-14},{19,-28},{9,-23}, {.88f,.55f,.23f,1});
+        // Only the visible window emits; beams and foreground objects can occlude it.
+        quad({9,-9},{19,-14},{19,-28},{9,-23}, Shade({2.4f,1.25f,.35f,1},emission));
         quad({13,-11},{15,-12},{15,-26},{13,-25}, wood);
         quad({9,-16},{19,-21},{19,-23},{9,-18}, wood);
         rect(-12,-83,8,19,{.25f,.25f,.24f,1});
         rect(-14,-85,12,4,{.34f,.34f,.30f,1});
-        // Local warm halo is illustrative, not a physical lighting pass.
-        r.Glow(point(14,-19),23*s,27*s,{1,.55f,.16f,.16f});
     }
     else if (prop == Prop::Tree)
     {
@@ -194,9 +193,9 @@ void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float ti
         r.Ellipse(p,14*s,7*s,{.32f,.33f,.30f,1});
         r.Ellipse(p,10*s,5*s,{.10f,.08f,.06f,1});
         const float flicker = std::sin(time*8 + variation*6)*2;
-        r.Glow(point(0,-8),38*s,47*s,{1,.45f,.09f,.28f});
-        r.Triangle(point(-8,0),point(-2,-24-flicker),point(8,0),{.98f,.40f,.08f,1});
-        r.Triangle(point(-4,0),point(3,-17+flicker),point(5,0),{1,.81f,.33f,1});
+        const float energy = emission*(1.f+.035f*std::sin(time*5.3f+variation*6));
+        r.Triangle(point(-8,0),point(-2,-24-flicker),point(8,0),Shade({3.2f,.85f,.12f,1},energy));
+        r.Triangle(point(-4,0),point(3,-17+flicker),point(5,0),Shade({4.f,2.1f,.55f,1},energy));
     }
     else if (prop == Prop::Villager || player)
     {
@@ -209,8 +208,7 @@ void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float ti
         if (player)
         {
             rect(9,-17,2,14,wood);
-            rect(7,-20,6,7,{.95f,.71f,.30f,1});
-            r.Glow(point(10,-17),19*s,23*s,{1,.65f,.2f,.20f});
+            rect(7,-20,6,7,{2.7f,1.5f,.4f,1});
             r.Triangle(point(0,-46),point(-4,-52),point(4,-52),{.73f,.88f,.88f,1});
         }
     }
@@ -218,7 +216,7 @@ void World::DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float ti
 
 void World::Draw(Renderer& r, float time) const
 {
-    struct Sprite { Point2 position; double depth, tie; Prop prop; float variation; bool player; };
+    struct Sprite { Point2 position; double depth, tie; Prop prop; float variation; bool player; float emission; };
     std::vector<Sprite> sprites;
     for (const auto& entry : m_Chunks)
         for (int y = 0; y < ChunkSize; ++y)
@@ -238,22 +236,26 @@ void World::Draw(Renderer& r, float time) const
                 if (tile.road && tile.variation > .45f)
                     r.Ellipse({p.x-6*m_Zoom,p.y+2*m_Zoom},3*m_Zoom,1.5f*m_Zoom,{.36f,.32f,.25f,.7f});
                 if (tile.prop != Prop::None)
-                    sprites.push_back({p,(wx-m_CameraX)+(wy-m_CameraY)+1,wx-m_CameraX,tile.prop,tile.variation,false});
+                {
+                    const ObjectState& state = StateAt(Key(entry.first.first*ChunkSize+x,entry.first.second*ChunkSize+y));
+                    const bool strengthened = (tile.prop == Prop::House && state.repaired)
+                        || (tile.prop == Prop::Fire && state.helped);
+                    sprites.push_back({p,(wx-m_CameraX)+(wy-m_CameraY)+1,wx-m_CameraX,
+                        tile.prop,tile.variation,false,strengthened ? 1.3f : 1.f});
+                }
             }
     sprites.push_back({Project(m_PlayerX,m_PlayerY,0,r),
-        (m_PlayerX-m_CameraX)+(m_PlayerY-m_CameraY),m_PlayerX-m_CameraX,Prop::None,0,true});
+        (m_PlayerX-m_CameraX)+(m_PlayerY-m_CameraY),m_PlayerX-m_CameraX,Prop::None,0,true,1.f});
     // All shadows belong to the ground layer; then painter-sort upright objects.
     for (const auto& item : sprites)
     {
         const float radius = item.prop == Prop::House ? 29.f : (item.prop == Prop::Tree ? 18.f : 9.f);
         r.Ellipse(item.position,radius*m_Zoom,radius*.4f*m_Zoom,{.025f,.035f,.04f,.30f});
-        if (item.prop == Prop::Fire)
-            r.Glow(item.position,68*m_Zoom,34*m_Zoom,{1,.57f,.16f,.22f});
     }
     std::stable_sort(sprites.begin(),sprites.end(),[](const Sprite& a,const Sprite& b)
     { return a.depth == b.depth ? a.tie < b.tie : a.depth < b.depth; });
     for (const auto& item : sprites)
-        DrawProp(r,item.position,item.prop,item.variation,time,item.player);
+        DrawProp(r,item.position,item.prop,item.variation,time,item.player,item.emission);
 
     for (const auto& entry : m_ObjectStates)
     {
@@ -261,8 +263,6 @@ void World::Draw(Renderer& r, float time) const
         Point2 p = Project(entry.first.first+.5,entry.first.second+.5,0,r);
         if (p.x < 0 || p.x > r.Width() || p.y < 0 || p.y > r.Height()+100) continue;
         const Prop prop = Generate(entry.first.first,entry.first.second).prop;
-        if (prop == Prop::House)
-            r.Glow({p.x+14*m_Zoom,p.y-19*m_Zoom},35*m_Zoom,40*m_Zoom,{1,.7f,.25f,.25f});
         const float offset = prop == Prop::House ? 98.f : 48.f;
         r.Ellipse({p.x,p.y-offset*m_Zoom},3*m_Zoom,3*m_Zoom,{.96f,.76f,.36f,1});
     }
@@ -282,5 +282,6 @@ void World::Draw(Renderer& r, float time) const
         r.Rect(inset,inset,w-inset*2,3,c); r.Rect(inset,h-inset-3,w-inset*2,3,c);
         r.Rect(inset,inset,3,h-inset*2,c); r.Rect(w-inset-3,inset,3,h-inset*2,c);
     }
+    r.BeginOverlay();
     DrawUI(r);
 }

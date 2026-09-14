@@ -47,6 +47,33 @@ namespace
         }
         return shader;
     }
+    GLuint PostProgram(const wchar_t* fragment)
+    {
+        const GLuint vs = LoadShader(GL_VERTEX_SHADER, L"Post.vs");
+        const GLuint fs = LoadShader(GL_FRAGMENT_SHADER, fragment);
+        if (!vs || !fs)
+        {
+            if (vs) glDeleteShader(vs);
+            if (fs) glDeleteShader(fs);
+            return 0;
+        }
+        GLuint program = glCreateProgram();
+        if (program)
+        {
+            glAttachShader(program, vs); glAttachShader(program, fs); glLinkProgram(program);
+            GLint linked = GL_FALSE;
+            glGetProgramiv(program, GL_LINK_STATUS, &linked);
+            if (!linked)
+            {
+                char log[4096] = {};
+                glGetProgramInfoLog(program, sizeof(log), nullptr, log);
+                std::cerr << "Postprocess link failed: " << log << '\n';
+                glDeleteProgram(program); program = 0;
+            }
+        }
+        glDeleteShader(vs); glDeleteShader(fs);
+        return program;
+    }
 }
 
 Renderer::Renderer(int width, int height)
@@ -82,6 +109,7 @@ Renderer::Renderer(int width, int height)
         return;
     }
     m_Viewport = glGetUniformLocation(m_Program, "u_Viewport");
+    m_Linearize = glGetUniformLocation(m_Program, "u_Linearize");
     glGenVertexArrays(1, &m_VAO);
     glGenBuffers(1, &m_VBO);
     glBindVertexArray(m_VAO);
@@ -92,10 +120,17 @@ Renderer::Renderer(int width, int height)
     glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, r)));
     glBindVertexArray(0);
     m_Vertices.reserve(150000);
+    m_BloomProgram = PostProgram(L"Bloom.fs");
+    m_CompositeProgram = PostProgram(L"Composite.fs");
+    CreatePostTargets();
+    if (!m_PostReady) std::cerr << "HDR unavailable; using direct rendering.\n";
 }
 
 Renderer::~Renderer()
 {
+    DeletePostTargets();
+    if (m_BloomProgram) glDeleteProgram(m_BloomProgram);
+    if (m_CompositeProgram) glDeleteProgram(m_CompositeProgram);
     if (m_VBO) glDeleteBuffers(1, &m_VBO);
     if (m_VAO) glDeleteVertexArrays(1, &m_VAO);
     if (m_Program) glDeleteProgram(m_Program);
@@ -103,15 +138,23 @@ Renderer::~Renderer()
 
 void Renderer::Resize(int width, int height)
 {
+    const bool changed = m_Width != (std::max)(1,width) || m_Height != (std::max)(1,height);
     m_Width = (std::max)(1, width);
     m_Height = (std::max)(1, height);
     glViewport(0, 0, m_Width, m_Height);
+    if (changed && m_CompositeProgram) CreatePostTargets();
 }
 
 void Renderer::BeginFrame()
 {
     m_Vertices.clear();
-    glClearColor(0.035f, 0.05f, 0.065f, 1.f);
+    m_Overlay = false;
+    glBindFramebuffer(GL_FRAMEBUFFER, PostProcessingActive() ? m_SceneFBO : 0);
+    glViewport(0, 0, m_Width, m_Height);
+    // The composite shader encodes to sRGB; avoid encoding the output twice.
+    glDisable(GL_FRAMEBUFFER_SRGB);
+    if (PostProcessingActive()) glClearColor(.0027f,.0039f,.0054f,1);
+    else glClearColor(0.035f, 0.05f, 0.065f, 1.f);
     glClear(GL_COLOR_BUFFER_BIT);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -121,8 +164,27 @@ void Renderer::BeginFrame()
 
 void Renderer::EndFrame()
 {
+    if (!m_Overlay) BeginOverlay();
+    Flush();
+}
+
+void Renderer::BeginOverlay()
+{
+    if (m_Overlay) return;
+    Flush();
+    if (PostProcessingActive()) Composite();
+    m_Overlay = true;
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, m_Width, m_Height);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void Renderer::Flush()
+{
     if (!IsInitialized() || m_Vertices.empty()) return;
     glUseProgram(m_Program);
+    glUniform1i(m_Linearize, PostProcessingActive() && !m_Overlay ? 1 : 0);
     glUniform2f(m_Viewport, static_cast<float>(m_Width), static_cast<float>(m_Height));
     glBindVertexArray(m_VAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
@@ -130,6 +192,7 @@ void Renderer::EndFrame()
     glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(m_Vertices.size()));
     glBindVertexArray(0);
     glUseProgram(0);
+    m_Vertices.clear();
 }
 
 void Renderer::Add(Point2 p, Color c) { m_Vertices.push_back({p.x, p.y, c.r, c.g, c.b, c.a}); }
@@ -149,17 +212,6 @@ void Renderer::Ellipse(Point2 center, float rx, float ry, Color color)
         const float a = i * 6.2831853f / 24.f, b = (i+1) * 6.2831853f / 24.f;
         Triangle(center, {center.x+std::cos(a)*rx, center.y+std::sin(a)*ry},
             {center.x+std::cos(b)*rx, center.y+std::sin(b)*ry}, color);
-    }
-}
-void Renderer::Glow(Point2 center, float rx, float ry, Color color)
-{
-    Color edge = color; edge.a = 0;
-    for (int i = 0; i < 32; ++i)
-    {
-        const float a = i * 6.2831853f / 32.f, b = (i+1) * 6.2831853f / 32.f;
-        Add(center, color);
-        Add({center.x+std::cos(a)*rx, center.y+std::sin(a)*ry}, edge);
-        Add({center.x+std::cos(b)*rx, center.y+std::sin(b)*ry}, edge);
     }
 }
 void Renderer::DrawSolidRect(float x, float y, float z, float size, float r, float g, float b, float a)
@@ -238,4 +290,110 @@ float Renderer::Text(float x, float y, const std::wstring& text, Color color, fl
         x += glyph.advance*scale;
     }
     return y+lineHeight;
+}
+
+void Renderer::AdjustExposure(float delta)
+{
+    m_Exposure = (std::max)(.4f, (std::min)(2.5f, m_Exposure+delta));
+}
+
+void Renderer::DeletePostTargets()
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (m_SceneFBO) glDeleteFramebuffers(1, &m_SceneFBO);
+    if (m_SceneTexture) glDeleteTextures(1, &m_SceneTexture);
+    glDeleteFramebuffers(2, m_BloomFBO);
+    glDeleteTextures(2, m_BloomTexture);
+    m_SceneFBO = m_SceneTexture = 0;
+    m_BloomFBO[0] = m_BloomFBO[1] = 0;
+    m_BloomTexture[0] = m_BloomTexture[1] = 0;
+    m_PostReady = false;
+}
+
+void Renderer::CreatePostTargets()
+{
+    DeletePostTargets();
+    if (!m_BloomProgram || !m_CompositeProgram) return;
+    GLint limit = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+    if (m_Width > limit || m_Height > limit)
+    {
+        std::cerr << "HDR viewport exceeds texture size limit; direct rendering enabled.\n";
+        return;
+    }
+    m_BloomWidth = (std::max)(1, (m_Width+1)/2);
+    m_BloomHeight = (std::max)(1, (m_Height+1)/2);
+    auto target = [](GLuint& fbo, GLuint& texture, int width, int height) -> bool
+    {
+        glGenTextures(1, &texture);
+        glGenFramebuffers(1, &fbo);
+        if (!texture || !fbo) return false;
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, width, height, 0, GL_RGBA, GL_FLOAT, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+        glDrawBuffer(GL_COLOR_ATTACHMENT0);
+        return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    };
+    glActiveTexture(GL_TEXTURE0);
+    const bool complete = target(m_SceneFBO,m_SceneTexture,m_Width,m_Height)
+        && target(m_BloomFBO[0],m_BloomTexture[0],m_BloomWidth,m_BloomHeight)
+        && target(m_BloomFBO[1],m_BloomTexture[1],m_BloomWidth,m_BloomHeight);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    if (!complete)
+    {
+        std::cerr << "HDR framebuffer allocation failed; direct rendering enabled.\n";
+        DeletePostTargets();
+        return;
+    }
+    m_PostReady = true;
+}
+
+void Renderer::Composite()
+{
+    glDisable(GL_BLEND);
+    glBindVertexArray(m_VAO);
+    glActiveTexture(GL_TEXTURE0);
+    glUseProgram(m_BloomProgram);
+    glUniform1i(glGetUniformLocation(m_BloomProgram,"u_Source"),0);
+    const GLint mode = glGetUniformLocation(m_BloomProgram,"u_Mode");
+    const GLint direction = glGetUniformLocation(m_BloomProgram,"u_Direction");
+    glViewport(0,0,m_BloomWidth,m_BloomHeight);
+    glBindFramebuffer(GL_FRAMEBUFFER,m_BloomFBO[0]);
+    glBindTexture(GL_TEXTURE_2D,m_SceneTexture);
+    glUniform1i(mode,0);
+    glDrawArrays(GL_TRIANGLES,0,3);
+    glUniform1i(mode,1);
+    // Ping-pong between different textures; never sample the active render target.
+    for (int pass=0; pass<6; ++pass)
+    {
+        const int source=pass%2, destination=1-source;
+        glBindFramebuffer(GL_FRAMEBUFFER,m_BloomFBO[destination]);
+        glBindTexture(GL_TEXTURE_2D,m_BloomTexture[source]);
+        // Widen successive blur pairs for a soft falloff without a drawn halo boundary.
+        const float radius = 1.f + static_cast<float>(pass/2)*.8f;
+        glUniform2f(direction,pass%2==0 ? radius : 0.f,pass%2==0 ? 0.f : radius);
+        glDrawArrays(GL_TRIANGLES,0,3);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glViewport(0,0,m_Width,m_Height);
+    glUseProgram(m_CompositeProgram);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,m_SceneTexture);
+    glUniform1i(glGetUniformLocation(m_CompositeProgram,"u_Scene"),0);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D,m_BloomTexture[0]);
+    glUniform1i(glGetUniformLocation(m_CompositeProgram,"u_Bloom"),1);
+    glUniform1f(glGetUniformLocation(m_CompositeProgram,"u_Exposure"),m_Exposure);
+    glDrawArrays(GL_TRIANGLES,0,3);
+    glBindTexture(GL_TEXTURE_2D,0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,0);
+    glBindVertexArray(0);
+    glUseProgram(0);
 }

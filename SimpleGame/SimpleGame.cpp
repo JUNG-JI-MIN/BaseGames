@@ -78,7 +78,9 @@ namespace
             title.precision(1);
             title << std::fixed << "BaseGames | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
                 << " | " << world.PlayerX() << ", " << world.PlayerY()
-                << " | chunks " << world.LoadedChunks() << " | zoom " << world.Zoom();
+                << " | chunks " << world.LoadedChunks() << " | zoom " << world.Zoom()
+                << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
+                << " | exposure " << renderer->Exposure();
             glutSetWindowTitle(title.str().c_str());
             titleTime = 0;
         }
@@ -99,6 +101,9 @@ namespace
         if (!keys[key])
         {
             if (key == 'g') world.ToggleGrid();
+            if (key == 'h') renderer->TogglePostProcessing();
+            if (key == '[') renderer->AdjustExposure(-.1f);
+            if (key == ']') renderer->AdjustExposure(.1f);
             if (key == 'e') world.Interact();
             if (key == 'j') world.ToggleJournal();
             if (key >= '1' && key <= '3') world.Choose(key-'0');

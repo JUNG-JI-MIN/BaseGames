@@ -19,12 +19,16 @@ public:
     bool IsInitialized() const { return m_Program != 0 && m_VBO != 0 && m_VAO != 0; }
     void Resize(int width, int height);
     void BeginFrame();
+    void BeginOverlay();
     void EndFrame();
+    void TogglePostProcessing() { m_PostEnabled = !m_PostEnabled; }
+    void AdjustExposure(float delta);
+    bool PostProcessingActive() const { return m_PostEnabled && m_PostReady; }
+    float Exposure() const { return m_Exposure; }
     void Triangle(Point2 a, Point2 b, Point2 c, Color color);
     void Quad(Point2 a, Point2 b, Point2 c, Point2 d, Color color);
     void Rect(float x, float y, float width, float height, Color color);
     void Ellipse(Point2 center, float rx, float ry, Color color);
-    void Glow(Point2 center, float rx, float ry, Color color);
     float Text(float x, float y, const std::wstring& text, Color color, float size = 18.f, float maxWidth = 10000.f);
     void DrawSolidRect(float x, float y, float z, float size, float r, float g, float b, float a);
     int Width() const { return m_Width; }
@@ -40,4 +44,15 @@ private:
     struct Glyph { float advance; std::vector<GlyphRun> runs; };
     std::map<wchar_t, Glyph> m_Glyphs;
     const Glyph& GetGlyph(wchar_t character);
+    void Flush();
+    void CreatePostTargets();
+    void DeletePostTargets();
+    void Composite();
+    GLuint m_BloomProgram = 0, m_CompositeProgram = 0;
+    GLuint m_SceneFBO = 0, m_SceneTexture = 0;
+    GLuint m_BloomFBO[2] = {}, m_BloomTexture[2] = {};
+    GLint m_Linearize = -1;
+    int m_BloomWidth = 1, m_BloomHeight = 1;
+    bool m_PostEnabled = true, m_PostReady = false, m_Overlay = false;
+    float m_Exposure = 1.1f;
 };

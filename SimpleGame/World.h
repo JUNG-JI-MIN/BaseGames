@@ -36,7 +36,7 @@ private:
     static std::uint64_t Hash(Coord x, Coord y);
     bool CanStand(double x, double y) const;
     Point2 Project(double x, double y, float height, const Renderer& r) const;
-    void DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float time, bool player) const;
+    void DrawProp(Renderer& r, Point2 p, Prop prop, float variation, float time, bool player, float emission) const;
     double m_PlayerX = 4.5, m_PlayerY = 3.5;
     double m_CameraX = 4.5, m_CameraY = 3.5;
     float m_Zoom = 1.f;

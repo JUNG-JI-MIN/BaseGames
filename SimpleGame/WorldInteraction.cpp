@@ -247,7 +247,7 @@ void World::DrawUI(Renderer& r) const
     {
         panel(width*.5f-285,height-100,570,80);
         text(width*.5f-268,height-89,target.prop==Prop::None ? L"주변을 살피며 작은 도움의 기회를 찾아보세요." : std::wstring(L"[E] ")+name(target.prop),gold,18);
-        text(width*.5f-268,height-56,L"WASD 이동  ·  휠 확대  ·  E 상호작용  ·  J 기록  ·  Esc 종료",muted,14);
+        text(width*.5f-268,height-56,L"WASD 이동 · E 행동 · J 기록 · H 후처리 · [ ] 노출 · Esc 종료",muted,14);
     }
     if (m_PanelOpen)
     {
