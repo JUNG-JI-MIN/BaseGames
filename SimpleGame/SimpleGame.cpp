@@ -22,101 +22,167 @@ but WITHOUT ANY WARRANTY.
 
 namespace
 {
-    Renderer* renderer = nullptr;
-    World world;
-    bool keys[256] = {};
-    bool arrows[256] = {};
-    using Clock = std::chrono::steady_clock;
-    Clock::time_point lastTick;
-    float worldTime = 0;
-    float titleTime = 0;
+Renderer* renderer = nullptr;
+World world;
+bool keys[256] = {};
+bool arrows[256] = {};
+using Clock = std::chrono::steady_clock;
+Clock::time_point lastTick;
+float worldTime = 0;
+float titleTime = 0;
 
-    void Close()
+void Close()
+{
+    // freeglut invokes this while the window's GL context is still available.
+    delete renderer;
+    renderer = nullptr;
+}
+
+void Display()
+{
+    if (!renderer)
     {
-        // freeglut invokes this while the window's GL context is still available.
-        delete renderer;
-        renderer = nullptr;
+        return;
     }
+    renderer->BeginFrame();
+    world.Draw(*renderer, worldTime);
+    renderer->EndFrame();
+    glutSwapBuffers();
+}
 
-    void Display()
+void Resize(int width, int height)
+{
+    if (!renderer)
     {
-        if (!renderer) return;
-        renderer->BeginFrame();
-        world.Draw(*renderer, worldTime);
-        renderer->EndFrame();
-        glutSwapBuffers();
+        return;
     }
+    renderer->Resize(width, height);
+    world.Update(0, 0, 0, renderer->Width(), renderer->Height());
+    glutPostRedisplay();
+}
 
-    void Resize(int width, int height)
+void Tick(int)
+{
+    if (!renderer)
     {
-        if (!renderer) return;
-        renderer->Resize(width, height);
-        world.Update(0, 0, 0, renderer->Width(), renderer->Height());
-        glutPostRedisplay();
+        return;
     }
-
-    void Tick(int)
+    const auto now = Clock::now();
+    const float dt = (std::min)(.05f, std::chrono::duration<float>(now - lastTick).count());
+    lastTick = now;
+    // Clear held input when focus moves away, even if key-up was not delivered.
+    const bool focused = GetActiveWindow() && GetForegroundWindow() == GetActiveWindow();
+    if (!focused)
     {
-        if (!renderer) return;
-        const auto now = Clock::now();
-        const float dt = (std::min)(.05f, std::chrono::duration<float>(now-lastTick).count());
-        lastTick = now;
-        // Clear held input when focus moves away, even if key-up was not delivered.
-        if (!GetActiveWindow() || GetForegroundWindow() != GetActiveWindow())
+        std::fill(keys, keys + 256, false);
+        std::fill(arrows, arrows + 256, false);
+    }
+    const float x =
+        static_cast<float>((keys['d'] || arrows[GLUT_KEY_RIGHT]) - (keys['a'] || arrows[GLUT_KEY_LEFT]));
+    const float y =
+        static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
+    world.Update(focused ? dt : 0.f, x, y, renderer->Width(), renderer->Height());
+    worldTime += dt;
+    titleTime += dt;
+    if (titleTime >= .25f)
+    {
+        std::ostringstream title;
+        title.precision(1);
+        title << std::fixed << "BaseGames | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
+              << " | " << world.PlayerX() << ", " << world.PlayerY() << " | chunks " << world.LoadedChunks()
+              << " | zoom " << world.Zoom() << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
+              << " | exposure " << renderer->Exposure();
+        glutSetWindowTitle(title.str().c_str());
+        titleTime = 0;
+    }
+    glutPostRedisplay();
+    glutTimerFunc(16, Tick, 0);
+}
+
+void KeyDown(unsigned char key, int, int)
+{
+    if (key == 27)
+    {
+        if (world.ClosePanel())
         {
-            std::fill(keys, keys+256, false);
-            std::fill(arrows, arrows+256, false);
-        }
-        const float x = static_cast<float>((keys['d'] || arrows[GLUT_KEY_RIGHT]) - (keys['a'] || arrows[GLUT_KEY_LEFT]));
-        const float y = static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
-        world.Update(dt, x, y, renderer->Width(), renderer->Height());
-        worldTime += dt;
-        titleTime += dt;
-        if (titleTime >= .25f)
-        {
-            std::ostringstream title;
-            title.precision(1);
-            title << std::fixed << "BaseGames | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
-                << " | " << world.PlayerX() << ", " << world.PlayerY()
-                << " | chunks " << world.LoadedChunks() << " | zoom " << world.Zoom()
-                << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
-                << " | exposure " << renderer->Exposure();
-            glutSetWindowTitle(title.str().c_str());
-            titleTime = 0;
-        }
-        glutPostRedisplay();
-        glutTimerFunc(16, Tick, 0);
-    }
-
-    void KeyDown(unsigned char key, int, int)
-    {
-        if (key == 27)
-        {
-            if (world.ClosePanel()) return;
-            Close();
-            glutLeaveMainLoop();
             return;
         }
-        key = static_cast<unsigned char>(std::tolower(key));
-        if (!keys[key])
-        {
-            if (key == 'g') world.ToggleGrid();
-            if (key == 'h') renderer->TogglePostProcessing();
-            if (key == '[') renderer->AdjustExposure(-.1f);
-            if (key == ']') renderer->AdjustExposure(.1f);
-            if (key == 'e') world.Interact();
-            if (key == 'j') world.ToggleJournal();
-            if (key >= '1' && key <= '3') world.Choose(key-'0');
-            if (key == 'r') world.ResetView();
-            if (key == '+' || key == '=') world.ChangeZoom(1.1f);
-            if (key == '-' || key == '_') world.ChangeZoom(1.f/1.1f);
-        }
-        keys[key] = true;
+        Close();
+        glutLeaveMainLoop();
+        return;
     }
-    void KeyUp(unsigned char key, int, int) { keys[static_cast<unsigned char>(std::tolower(key))] = false; }
-    void SpecialDown(int key, int, int) { if (key >= 0 && key < 256) arrows[key] = true; }
-    void SpecialUp(int key, int, int) { if (key >= 0 && key < 256) arrows[key] = false; }
-    void Wheel(int, int direction, int, int) { world.ChangeZoom(direction > 0 ? 1.1f : 1.f/1.1f); }
+    key = static_cast<unsigned char>(std::tolower(key));
+    if (!keys[key])
+    {
+        if (key == 'g')
+        {
+            world.ToggleGrid();
+        }
+        if (key == 'h')
+        {
+            renderer->TogglePostProcessing();
+        }
+        if (key == '[')
+        {
+            renderer->AdjustExposure(-.1f);
+        }
+        if (key == ']')
+        {
+            renderer->AdjustExposure(.1f);
+        }
+        if (key == 'e')
+        {
+            world.Interact();
+        }
+        if (key == 'j')
+        {
+            world.ToggleJournal();
+        }
+        if (key >= '1' && key <= '3')
+        {
+            world.Choose(key - '0');
+        }
+        if (key == 'r')
+        {
+            world.ResetView();
+        }
+        if (key == '+' || key == '=')
+        {
+            world.ChangeZoom(1.1f);
+        }
+        if (key == '-' || key == '_')
+        {
+            world.ChangeZoom(1.f / 1.1f);
+        }
+    }
+    keys[key] = true;
+}
+
+void KeyUp(unsigned char key, int, int)
+{
+    keys[static_cast<unsigned char>(std::tolower(key))] = false;
+}
+
+void SpecialDown(int key, int, int)
+{
+    if (key >= 0 && key < 256)
+    {
+        arrows[key] = true;
+    }
+}
+
+void SpecialUp(int key, int, int)
+{
+    if (key >= 0 && key < 256)
+    {
+        arrows[key] = false;
+    }
+}
+
+void Wheel(int, int direction, int, int)
+{
+    world.ChangeZoom(direction > 0 ? 1.1f : 1.f / 1.1f);
+}
 }
 
 int main(int argc, char** argv)
@@ -127,7 +193,10 @@ int main(int argc, char** argv)
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
     glutInitWindowSize(1280, 800);
     const int window = glutCreateWindow("BaseGames | Rendering prototype");
-    if (window <= 0) return 1;
+    if (window <= 0)
+    {
+        return 1;
+    }
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
     glewExperimental = GL_TRUE;
     const GLenum result = glewInit();
@@ -146,9 +215,11 @@ int main(int argc, char** argv)
         return 1;
     }
     world.Update(0, 0, 0, renderer->Width(), renderer->Height());
-    std::cout << "BaseGames rendering prototype\n"
-        << "WASD / arrows: move; mouse wheel / +/-: zoom; G: tile grid; R: return home; Esc: exit.\n"
-        << "Procedural terrain is reproducible. Persistence, combat and AI dialogue are not implemented yet.\n";
+    std::cout << "BaseGames - Level 1: Ashen Frontier\n"
+              << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
+              << "R: retry after defeat or victory, otherwise reset zoom; H: postprocess; Esc: close/exit.\n"
+              << "Random seed per launch; retry keeps the seed. Save/load and death inheritance are not "
+                 "implemented.\n";
     glutDisplayFunc(Display);
     glutReshapeFunc(Resize);
     glutKeyboardFunc(KeyDown);

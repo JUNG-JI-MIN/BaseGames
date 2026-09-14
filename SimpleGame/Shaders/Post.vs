@@ -1,5 +1,6 @@
 #version 330 core
 out vec2 v_UV;
+
 void main()
 {
     // One oversized triangle covers the viewport without a diagonal seam.

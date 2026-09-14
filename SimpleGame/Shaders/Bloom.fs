@@ -22,20 +22,20 @@ void main()
     if (u_Mode == 0)
     {
         // Extract before averaging so small flames survive half-resolution downsampling.
-        result = bright(texture(u_Source,v_UV+texel*vec2(-0.5,-0.5)).rgb);
-        result += bright(texture(u_Source,v_UV+texel*vec2(0.5,-0.5)).rgb);
-        result += bright(texture(u_Source,v_UV+texel*vec2(-0.5,0.5)).rgb);
-        result += bright(texture(u_Source,v_UV+texel*vec2(0.5,0.5)).rgb);
+        result = bright(texture(u_Source, v_UV + texel * vec2(-0.5, -0.5)).rgb);
+        result += bright(texture(u_Source, v_UV + texel * vec2(0.5, -0.5)).rgb);
+        result += bright(texture(u_Source, v_UV + texel * vec2(-0.5, 0.5)).rgb);
+        result += bright(texture(u_Source, v_UV + texel * vec2(0.5, 0.5)).rgb);
         result *= 0.25;
     }
     else
     {
         vec2 offset = texel * u_Direction;
-        result = texture(u_Source,v_UV).rgb * 0.227027;
-        result += texture(u_Source,v_UV+offset*1.384615).rgb * 0.316216;
-        result += texture(u_Source,v_UV-offset*1.384615).rgb * 0.316216;
-        result += texture(u_Source,v_UV+offset*3.230769).rgb * 0.070270;
-        result += texture(u_Source,v_UV-offset*3.230769).rgb * 0.070270;
+        result = texture(u_Source, v_UV).rgb * 0.227027;
+        result += texture(u_Source, v_UV + offset * 1.384615).rgb * 0.316216;
+        result += texture(u_Source, v_UV - offset * 1.384615).rgb * 0.316216;
+        result += texture(u_Source, v_UV + offset * 3.230769).rgb * 0.070270;
+        result += texture(u_Source, v_UV - offset * 3.230769).rgb * 0.070270;
     }
-    FragColor = vec4(result,1.0);
+    FragColor = vec4(result, 1.0);
 }

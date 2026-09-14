@@ -2,6 +2,7 @@
 in vec4 v_Color;
 layout(location = 0) out vec4 FragColor;
 uniform bool u_Linearize;
+
 void main()
 {
     vec3 c = max(v_Color.rgb, vec3(0.0));

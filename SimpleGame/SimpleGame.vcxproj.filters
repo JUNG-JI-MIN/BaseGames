@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
+    <Text Include="LevelOne.txt" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h">
@@ -51,6 +52,12 @@
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="WorldInteraction.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldCombat.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldCombatRendering.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>

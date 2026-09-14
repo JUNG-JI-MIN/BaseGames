@@ -1,0 +1,273 @@
+#include "stdafx.h"
+#include "World.h"
+#include <cmath>
+#include <iomanip>
+#include <sstream>
+
+void World::DrawCombatGround(Renderer& r, float time) const
+{
+    auto ring = [&](double x, double y, float radius, Color color)
+    {
+        for (int segment = 0; segment < 64; ++segment)
+        {
+            const double a = segment * 6.283185307 / 64;
+            const double b = (segment + 1) * 6.283185307 / 64;
+            const float inner = radius - .035f;
+            r.Quad(Project(x + std::cos(a) * radius, y + std::sin(a) * radius, 0, r),
+                   Project(x + std::cos(b) * radius, y + std::sin(b) * radius, 0, r),
+                   Project(x + std::cos(b) * inner, y + std::sin(b) * inner, 0, r),
+                   Project(x + std::cos(a) * inner, y + std::sin(a) * inner, 0, r),
+                   color);
+        }
+    };
+
+    if (!m_Defeated)
+    {
+        ring(m_PlayerX, m_PlayerY, m_Player.AttackRange(), {.70f, .73f, .57f, .20f});
+        ring(m_PlayerX, m_PlayerY, m_Player.PickupRange(), {.28f, .69f, .74f, .24f});
+    }
+
+    for (const DangerZone& zone : m_DangerZones)
+    {
+        const Point2 center = Project(zone.x, zone.y, 0, r);
+        const float radiusX = zone.radius * 45.2548f * m_Zoom;
+        const float radiusY = radiusX * .5f;
+        const bool detonated = zone.remaining <= 0;
+        const float progress = 1.f - (std::max)(0.f, zone.remaining) / zone.duration;
+        r.Ellipse(center, radiusX, radiusY, {.65f, .12f, .13f, detonated ? .6f : .19f});
+        ring(zone.x, zone.y, zone.radius, {1.f, .28f, .19f, .85f});
+        r.Ellipse(center, radiusX * progress, radiusY * progress, {.9f, .22f, .11f, .23f});
+    }
+
+    for (const Drop& drop : m_Drops)
+    {
+        const Point2 p = Project(drop.x, drop.y, 6 + std::sin(time * 3 + drop.age) * 2, r);
+        r.DrawCachedMesh("drop/" + std::to_string(static_cast<int>(drop.kind)),
+                         p,
+                         m_Zoom,
+                         [&]()
+                         {
+                             const Point2 p = {0, 0};
+                             const float s = 1;
+                             const Color color =
+                                 drop.kind == DropKind::Crystal
+                                     ? Color{.25f, 1.3f, 1.6f, 1}
+                                     : (drop.kind == DropKind::Upgrade ? Color{1.9f, 1.1f, .25f, 1}
+                                                                       : Color{.93f, .32f, .38f, 1});
+                             if (drop.kind == DropKind::Healing)
+                             {
+                                 r.Rect(p.x - 2 * s, p.y - 6 * s, 4 * s, 12 * s, color);
+                                 r.Rect(p.x - 6 * s, p.y - 2 * s, 12 * s, 4 * s, color);
+                             }
+                             else
+                             {
+                                 r.Quad({p.x, p.y - 7 * s},
+                                        {p.x + 5 * s, p.y},
+                                        {p.x, p.y + 7 * s},
+                                        {p.x - 5 * s, p.y},
+                                        color);
+                             }
+                         });
+    }
+}
+
+void World::DrawEnemy(Renderer& r, const Enemy& enemy) const
+{
+    const Point2 p = Project(enemy.x, enemy.y, 0, r);
+    if (p.x < -100 || p.x > r.Width() + 100 || p.y < -100 || p.y > r.Height() + 100)
+    {
+        return;
+    }
+
+    const float s = m_Zoom * (enemy.boss ? 2.2f : 1.f);
+    const bool enraged = enemy.boss && enemy.health < enemy.maximumHealth * .5f;
+    r.DrawCachedMesh("enemy/" + std::to_string(enemy.boss) + "/" + std::to_string(enraged),
+                     p,
+                     s,
+                     [&]()
+                     {
+                         const Point2 p = {0, 0};
+                         const float s = 1;
+                         const Color body =
+                             enemy.boss ? Color{.32f, .28f, .31f, 1} : Color{.43f, .22f, .22f, 1};
+                         r.Quad({p.x - 10 * s, p.y},
+                                {p.x + 10 * s, p.y},
+                                {p.x + 7 * s, p.y - 26 * s},
+                                {p.x - 7 * s, p.y - 26 * s},
+                                body);
+                         r.Ellipse({p.x, p.y - 29 * s}, 7 * s, 7 * s, {.29f, .29f, .28f, 1});
+                         const Color eye = enraged ? Color{2.8f, .3f, .13f, 1} : Color{1.6f, .53f, .18f, 1};
+                         r.Rect(p.x - 4 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
+                         r.Rect(p.x + 1 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
+                         if (enemy.boss)
+                         {
+                             r.Triangle({p.x - 8 * s, p.y - 31 * s},
+                                        {p.x - 10 * s, p.y - 43 * s},
+                                        {p.x - 2 * s, p.y - 34 * s},
+                                        {.5f, .44f, .35f, 1});
+                             r.Triangle({p.x + 8 * s, p.y - 31 * s},
+                                        {p.x + 10 * s, p.y - 43 * s},
+                                        {p.x + 2 * s, p.y - 34 * s},
+                                        {.5f, .44f, .35f, 1});
+                         }
+                     });
+
+    r.Rect(p.x - 14 * s, p.y - 48 * s, 28 * s, 3 * s, {.08f, .09f, .09f, 1});
+    r.Rect(p.x - 14 * s,
+           p.y - 48 * s,
+           28 * s * (std::max)(0.f, enemy.health) / enemy.maximumHealth,
+           3 * s,
+           {.78f, .27f, .22f, 1});
+}
+
+void World::DrawCombatEffects(Renderer& r) const
+{
+    for (const Projectile& shot : m_Projectiles)
+    {
+        const Point2 head = Project(shot.x, shot.y, 14, r);
+        const Point2 tail = Project(shot.x - shot.dx * .3, shot.y - shot.dy * .3, 14, r);
+        r.Quad({head.x, head.y - 2 * m_Zoom},
+               {head.x, head.y + 2 * m_Zoom},
+               {tail.x, tail.y + m_Zoom},
+               {tail.x, tail.y - m_Zoom},
+               {.55f, 1.4f, 2.1f, 1});
+        r.Ellipse(head, 2.8f * m_Zoom, 2.8f * m_Zoom, {1.5f, 2.f, 2.4f, 1});
+    }
+}
+
+void World::DrawCombatUI(Renderer& r) const
+{
+    if (m_PanelOpen || m_JournalOpen)
+    {
+        return;
+    }
+
+    const float scale = (std::min)(r.Width() / 1100.f, r.Height() / 740.f);
+    const float width = r.Width() / scale;
+    const float height = r.Height() / scale;
+    const Color ink = {.90f, .87f, .77f, 1}, gold = {.92f, .72f, .36f, 1}, muted = {.63f, .68f, .67f, 1};
+    auto rect = [&](float x, float y, float w, float h, Color color)
+    {
+        r.Rect(x * scale, y * scale, w * scale, h * scale, color);
+    };
+    auto text =
+        [&](float x, float y, const std::wstring& value, Color color, float size = 16, float wrap = 1000)
+    {
+        r.Text(x * scale, y * scale, value, color, size * scale, wrap * scale);
+    };
+    auto panel = [&](float x, float y, float w, float h)
+    {
+        rect(x, y, w, h, {.045f, .065f, .07f, .94f});
+        rect(x, y, w, 2, gold);
+    };
+    auto decimal = [](float value)
+    {
+        std::wostringstream output;
+        output << std::fixed << std::setprecision(2) << value;
+        return output.str();
+    };
+
+    panel(18, 328, 292, 196);
+    text(32,
+         341,
+         L"전투 Lv." + std::to_wstring(m_Player.combatLevel) + L"  ·  무기 +" +
+             std::to_wstring(m_Player.weaponRank),
+         gold,
+         20);
+    text(32,
+         374,
+         m_Player.combatLevel >= 20 ? L"최대 레벨"
+                                    : L"경험치 " + std::to_wstring(m_Player.combatExperience) + L" / " +
+                                          std::to_wstring(m_Player.NextLevelExperience()),
+         ink);
+    rect(32, 400, 258, 6, {.15f, .19f, .20f, 1});
+    rect(32,
+         400,
+         258 * (m_Player.combatLevel >= 20
+                    ? 1.f
+                    : static_cast<float>(m_Player.combatExperience) / m_Player.NextLevelExperience()),
+         6,
+         {.30f, .72f, .82f, 1});
+    text(32,
+         415,
+         L"피해 " + std::to_wstring(static_cast<int>(m_Player.Damage())) + L"   발사 간격 " +
+             decimal(m_Player.ShotCooldown()) + L"초",
+         ink);
+    text(32,
+         445,
+         L"최대 체력 " + std::to_wstring(static_cast<int>(m_Player.MaxHealth())) + L"   사거리 6.5",
+         ink);
+    text(32, 475, L"작은 청록 원 = 자동 습득 범위", muted, 14);
+    text(32, 497, L"큰 옅은 원 = 자동 공격 범위", muted, 14);
+
+    panel(width - 246, 220, 228, 340);
+    text(width - 232, 234, L"레벨 1 · 잿빛 변경", gold, 19);
+    text(width - 232, 270, L"1. 적 처치 " + std::to_wstring(m_Kills) + L" / 12", ink);
+    text(width - 232, 300, L"2. 결정석 " + std::to_wstring(m_CrystalsCollected) + L" / 5", ink);
+    text(width - 232, 330, L"3. 전투 Lv.3 / 무기 +1", ink);
+    text(width - 232,
+         365,
+         m_BossSpawned ? L"4. 보스가 깨어났습니다" : L"조건 달성 시 보스 해금",
+         gold,
+         16,
+         198);
+    text(width - 232, 407, L"청록 결정: 경험치\n금빛 조각: 무기 강화\n붉은 십자: 체력 회복", muted, 15, 198);
+    text(width - 232, 493, L"적의 접촉과 붉은 예고 영역을 피하세요.", muted, 15, 198);
+
+    for (const Enemy& enemy : m_Enemies)
+    {
+        if (!enemy.boss)
+        {
+            continue;
+        }
+        panel(324, 148, width - 584, 80);
+        text(337,
+             159,
+             enemy.health < enemy.maximumHealth * .5f ? L"잿빛 파수꾼 · 격노" : L"잿빛 파수꾼",
+             gold,
+             20);
+        text(width - 412, 162, std::to_wstring(static_cast<int>(enemy.health)) + L" / 300", ink, 15);
+        rect(337, 195, width - 610, 8, {.16f, .12f, .12f, 1});
+        rect(337, 195, (width - 610) * enemy.health / enemy.maximumHealth, 8, {.77f, .26f, .22f, 1});
+
+        const double distance = std::hypot(enemy.x - m_PlayerX, enemy.y - m_PlayerY);
+        if (distance > m_Player.AttackRange())
+        {
+            const double dx = enemy.x - m_PlayerX, dy = enemy.y - m_PlayerY;
+            const double sx = dx - dy, sy = (dx + dy) * .5;
+            const double length = std::hypot(sx, sy);
+            const Point2 center = Project(m_PlayerX, m_PlayerY, 0, r);
+            const float ux = static_cast<float>(sx / length), uy = static_cast<float>(sy / length);
+            const float x = center.x + ux * 90 * scale, y = center.y + uy * 90 * scale;
+            r.Triangle({x + ux * 10 * scale, y + uy * 10 * scale},
+                       {x - uy * 6 * scale, y + ux * 6 * scale},
+                       {x + uy * 6 * scale, y - ux * 6 * scale},
+                       gold);
+            text(337,
+                 207,
+                 L"금빛 화살표를 따라 공터로 · 거리 " + std::to_wstring(static_cast<int>(distance)),
+                 muted,
+                 13);
+        }
+    }
+
+    if (m_Defeated || m_LevelCleared)
+    {
+        const float x = width * .5f - 250;
+        const float y = height * .5f - 70;
+        panel(x, y, 500, 140);
+        text(x + 20,
+             y + 16,
+             m_Defeated ? L"전투불능 · 다시 준비할 시간" : L"레벨 1 완료 · 남겨진 작은 희망",
+             gold,
+             24);
+        text(x + 20,
+             y + 57,
+             m_Defeated ? L"결정석과 강화 조각을 모으며 거리를 유지해 보세요."
+                        : L"보스의 드랍을 챙기고 주변을 더 탐험할 수 있습니다.",
+             ink,
+             16,
+             460);
+        text(x + 20, y + 101, L"R: 같은 지형으로 새 도전 (이번 진행 초기화)", muted, 15);
+    }
+}
