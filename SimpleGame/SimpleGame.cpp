@@ -29,7 +29,43 @@ bool arrows[256] = {};
 using Clock = std::chrono::steady_clock;
 Clock::time_point lastTick;
 float worldTime = 0;
-float titleTime = 0;
+
+void UpdateFrameTitle()
+{
+    const auto now = Clock::now();
+    static Clock::time_point sampleStart;
+    static unsigned int frameCount = 0;
+    static bool sampleStarted = false;
+
+    if (!sampleStarted)
+    {
+        sampleStart = now;
+        sampleStarted = true;
+        return;
+    }
+
+    ++frameCount;
+    const double elapsed = std::chrono::duration<double>(now - sampleStart).count();
+    if (elapsed < .5)
+    {
+        return;
+    }
+
+    // Measure completed frame intervals, including updates, timer waits and buffer swaps.
+    const double fps = frameCount / elapsed;
+    const double frameMilliseconds = elapsed * 1000.0 / frameCount;
+    std::ostringstream title;
+    title.precision(1);
+    title << std::fixed << "BaseGames (" << fps << " FPS / " << frameMilliseconds << " ms)"
+          << " | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
+          << " | " << world.PlayerX() << ", " << world.PlayerY() << " | chunks " << world.LoadedChunks()
+          << " | zoom " << world.Zoom() << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
+          << " | exposure " << renderer->Exposure();
+    glutSetWindowTitle(title.str().c_str());
+
+    sampleStart = now;
+    frameCount = 0;
+}
 
 void Close()
 {
@@ -48,6 +84,7 @@ void Display()
     world.Draw(*renderer, worldTime);
     renderer->EndFrame();
     glutSwapBuffers();
+    UpdateFrameTitle();
 }
 
 void Resize(int width, int height)
@@ -83,18 +120,6 @@ void Tick(int)
         static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
     world.Update(focused ? dt : 0.f, x, y, renderer->Width(), renderer->Height());
     worldTime += dt;
-    titleTime += dt;
-    if (titleTime >= .25f)
-    {
-        std::ostringstream title;
-        title.precision(1);
-        title << std::fixed << "BaseGames | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
-              << " | " << world.PlayerX() << ", " << world.PlayerY() << " | chunks " << world.LoadedChunks()
-              << " | zoom " << world.Zoom() << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
-              << " | exposure " << renderer->Exposure();
-        glutSetWindowTitle(title.str().c_str());
-        titleTime = 0;
-    }
     glutPostRedisplay();
     glutTimerFunc(16, Tick, 0);
 }

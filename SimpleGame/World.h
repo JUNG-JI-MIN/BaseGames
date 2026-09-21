@@ -6,6 +6,7 @@
 #include <utility>
 #include "Renderer.h"
 #include "PlayerState.h"
+#include "Scene_graph.h"
 
 // Generated terrain is deterministic. Persistence and NPC simulation come later.
 class World
@@ -13,7 +14,7 @@ class World
 public:
     World();
     void Update(float seconds, float screenX, float screenY, int width, int height);
-    void Draw(Renderer& renderer, float time) const;
+    void Draw(Renderer& renderer, float time);
     void ChangeZoom(float factor);
     void ResetView();
 
@@ -74,8 +75,14 @@ private:
     std::uint64_t Hash(Coord x, Coord y) const;
     bool CanStand(double x, double y) const;
     Point2 Project(double x, double y, float height, const Renderer& r) const;
-    void DrawProp(
-        Renderer& r, Point2 p, Prop prop, float variation, float time, bool player, float emission) const;
+    void DrawProp(Renderer& r,
+                  Point2 p,
+                  Prop prop,
+                  float variation,
+                  float time,
+                  bool player,
+                  float emission,
+                  float actorScale = 1) const;
     void BuildProp(Renderer& r,
                    Point2 p,
                    float scale,
@@ -130,6 +137,7 @@ private:
     {
         double x, y, dx, dy;
         float remaining, damage;
+        std::uint64_t actorId = Actor::NextId();
     };
 
     enum class DropKind
@@ -146,12 +154,14 @@ private:
         int amount;
         float age = 0;
         bool attracted = false;
+        std::uint64_t actorId = Actor::NextId();
     };
 
     struct DangerZone
     {
         double x, y;
         float radius, remaining, duration;
+        std::uint64_t actorId = Actor::NextId();
     };
 
     void RestartLevel();
@@ -161,9 +171,11 @@ private:
     void SpawnEnemy();
     void AddExperience(int amount);
     void HurtPlayer(float damage);
-    void DrawCombatGround(Renderer& r, float time) const;
-    void DrawEnemy(Renderer& r, const Enemy& enemy) const;
-    void DrawCombatEffects(Renderer& r) const;
+    void DrawRange(Renderer& r, const ActorTransform& transform, float radius, Color color) const;
+    void DrawDanger(Renderer& r, const DangerZone& zone, const ActorTransform& transform) const;
+    void DrawDrop(Renderer& r, const Drop& drop, const ActorTransform& transform, float time) const;
+    void DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale = 1, float height = 0) const;
+    void DrawProjectile(Renderer& r, const Projectile& shot, const ActorTransform& transform) const;
     void DrawCombatUI(Renderer& r) const;
     std::uint64_t m_WorldSeed = 0;
     std::uint64_t m_SpawnSequence = 0;
@@ -182,4 +194,15 @@ private:
     bool m_BossSpawned = false;
     bool m_LevelCleared = false;
     bool m_Defeated = false;
+    Scene_graph m_Scene;
+    Actor& PlaceActor(const std::string& name,
+                      const std::string& parent,
+                      ActorLayer layer,
+                      ActorTransform transform,
+                      Actor::DrawFunction draw = {});
+    void SyncScene(Renderer& renderer);
+    void DrawTerrain(Renderer& renderer,
+                     const Chunk& chunk,
+                     const Key& key,
+                     const ActorTransform& transform) const;
 };

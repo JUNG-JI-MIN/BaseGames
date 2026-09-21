@@ -163,11 +163,14 @@
   <ItemGroup>
     <Text Include="ReadMe.txt" />
     <Text Include="LevelOne.txt" />
+    <Text Include="SceneGraph.txt" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="World.h" />
     <ClInclude Include="PlayerState.h" />
+    <ClInclude Include="Actor.h" />
+    <ClInclude Include="Scene_graph.h" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
@@ -177,6 +180,9 @@
     <ClCompile Include="WorldInteraction.cpp" />
     <ClCompile Include="WorldCombat.cpp" />
     <ClCompile Include="WorldCombatRendering.cpp" />
+    <ClCompile Include="Actor.cpp" />
+    <ClCompile Include="Scene_graph.cpp" />
+    <ClCompile Include="WorldScene.cpp" />
     <ClCompile Include="SimpleGame.cpp" />
     <ClCompile Include="stdafx.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>

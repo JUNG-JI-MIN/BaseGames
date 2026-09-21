@@ -15,6 +15,7 @@ World::World()
 
 void World::RestartLevel()
 {
+    m_Scene.Clear();
     // Tutorial retry, not the final death/inheritance mechanic. Keep the seed reproducible.
     m_Player = PlayerState{};
     m_PlayerX = m_CameraX = 4.5;

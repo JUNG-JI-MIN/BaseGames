@@ -222,21 +222,27 @@ Point2 World::Project(double x, double y, float height, const Renderer& r) const
             r.Height() * .54f + (static_cast<float>((dx + dy) * 16) - height) * m_Zoom};
 }
 
-void World::DrawProp(
-    Renderer& r, Point2 p, Prop prop, float variation, float time, bool player, float emission) const
+void World::DrawProp(Renderer& r,
+                     Point2 p,
+                     Prop prop,
+                     float variation,
+                     float time,
+                     bool player,
+                     float emission,
+                     float actorScale) const
 {
     if (prop == Prop::Fire)
     {
         r.DrawCachedMesh("prop/fire-base",
                          p,
-                         m_Zoom,
+                         (m_Zoom * actorScale),
                          [&]()
                          {
                              r.Ellipse({0, 0}, 14, 7, {.32f, .33f, .30f, 1});
                              r.Ellipse({0, 0}, 10, 5, {.10f, .08f, .06f, 1});
                          });
 
-        BuildProp(r, p, m_Zoom, prop, variation, time, player, emission);
+        BuildProp(r, p, (m_Zoom * actorScale), prop, variation, time, player, emission);
         return;
     }
 
@@ -245,7 +251,7 @@ void World::DrawProp(
                             "/" + std::to_string(player) + "/" + std::to_string(emission);
     r.DrawCachedMesh(key,
                      p,
-                     m_Zoom,
+                     (m_Zoom * actorScale),
                      [&]()
                      {
                          BuildProp(r, {0, 0}, 1, prop, variation, 0, player, emission);
@@ -338,188 +344,8 @@ void World::BuildProp(Renderer& r,
     }
 }
 
-void World::Draw(Renderer& r, float time) const
+void World::Draw(Renderer& renderer, float time)
 {
-    struct Sprite
-    {
-        Point2 position;
-        double depth, tie;
-        Prop prop;
-        float variation;
-        bool player;
-        float emission;
-        const Enemy* enemy = nullptr;
-    };
-
-    std::vector<Sprite> sprites;
-    for (const auto& entry : m_Chunks)
-    {
-        const double originX = static_cast<double>(entry.first.first * ChunkSize);
-        const double originY = static_cast<double>(entry.first.second * ChunkSize);
-        const Point2 center = Project(originX + 4, originY + 4, 0, r);
-        if (center.x < -300 * m_Zoom || center.x > r.Width() + 300 * m_Zoom || center.y < -160 * m_Zoom ||
-            center.y > r.Height() + 260 * m_Zoom)
-        {
-            continue;
-        }
-
-        const std::string terrainKey = "terrain/v1/" + std::to_string(m_WorldSeed) + "/" +
-                                       std::to_string(entry.first.first) + "/" +
-                                       std::to_string(entry.first.second) + (m_Grid ? "/grid" : "/plain");
-        r.DrawCachedMesh(terrainKey,
-                         Project(originX, originY, 0, r),
-                         m_Zoom,
-                         [&]()
-                         {
-                             auto local = [](float x, float y) -> Point2
-                             {
-                                 return {(x - y) * 32, (x + y) * 16};
-                             };
-
-                             for (int y = 0; y < ChunkSize; ++y)
-                             {
-                                 for (int x = 0; x < ChunkSize; ++x)
-                                 {
-                                     const Tile& tile = entry.second[y * ChunkSize + x];
-                                     const float fx = static_cast<float>(x);
-                                     const float fy = static_cast<float>(y);
-                                     Color color =
-                                         tile.road ? Color{.28f, .25f, .20f, 1} : Color{.16f, .215f, .18f, 1};
-                                     color = Shade(color, .88f + tile.variation * .22f);
-                                     r.Quad(local(fx, fy),
-                                            local(fx + 1, fy),
-                                            local(fx + 1, fy + 1),
-                                            local(fx, fy + 1),
-                                            color);
-
-                                     if (m_Grid)
-                                     {
-                                         r.Quad(local(fx + .035f, fy + .035f),
-                                                local(fx + .965f, fy + .035f),
-                                                local(fx + .965f, fy + .965f),
-                                                local(fx + .035f, fy + .965f),
-                                                Shade(color, 1.2f));
-                                     }
-
-                                     if (tile.road && tile.variation > .45f)
-                                     {
-                                         const Point2 p = local(fx + .5f, fy + .5f);
-                                         r.Ellipse({p.x - 6, p.y + 2}, 3, 1.5f, {.36f, .32f, .25f, .7f});
-                                     }
-                                 }
-                             }
-                         });
-        for (int y = 0; y < ChunkSize; ++y)
-        {
-            for (int x = 0; x < ChunkSize; ++x)
-            {
-                const double wx = static_cast<double>(entry.first.first * ChunkSize + x);
-                const double wy = static_cast<double>(entry.first.second * ChunkSize + y);
-                const Tile& tile = entry.second[y * ChunkSize + x];
-                const Point2 p = Project(wx + .5, wy + .5, 0, r);
-                if (p.x < -100 * m_Zoom || p.x > r.Width() + 100 * m_Zoom || p.y < -40 * m_Zoom ||
-                    p.y > r.Height() + 120 * m_Zoom)
-                {
-                    continue;
-                }
-                if (tile.prop != Prop::None)
-                {
-                    const ObjectState& state =
-                        StateAt(Key(entry.first.first * ChunkSize + x, entry.first.second * ChunkSize + y));
-                    const bool strengthened = (tile.prop == Prop::House && state.repaired) ||
-                                              (tile.prop == Prop::Fire && state.helped);
-                    sprites.push_back({p,
-                                       (wx - m_CameraX) + (wy - m_CameraY) + 1,
-                                       wx - m_CameraX,
-                                       tile.prop,
-                                       tile.variation,
-                                       false,
-                                       strengthened ? 1.3f : 1.f});
-                }
-            }
-        }
-    }
-    sprites.push_back({Project(m_PlayerX, m_PlayerY, 0, r),
-                       (m_PlayerX - m_CameraX) + (m_PlayerY - m_CameraY),
-                       m_PlayerX - m_CameraX,
-                       Prop::None,
-                       0,
-                       true,
-                       1.f});
-    for (const Enemy& enemy : m_Enemies)
-    {
-        sprites.push_back({Project(enemy.x, enemy.y, 0, r),
-                           enemy.x - m_CameraX + enemy.y - m_CameraY,
-                           enemy.x - m_CameraX,
-                           Prop::None,
-                           0,
-                           false,
-                           1,
-                           &enemy});
-    }
-
-    DrawCombatGround(r, time);
-
-    // All shadows belong to the ground layer; then painter-sort upright objects.
-    for (const auto& item : sprites)
-    {
-        const float radius = item.prop == Prop::House ? 29.f : (item.prop == Prop::Tree ? 18.f : 9.f);
-        r.Ellipse(item.position, radius * m_Zoom, radius * .4f * m_Zoom, {.025f, .035f, .04f, .30f});
-    }
-    std::stable_sort(sprites.begin(),
-                     sprites.end(),
-                     [](const Sprite& a, const Sprite& b)
-                     {
-                         return a.depth == b.depth ? a.tie < b.tie : a.depth < b.depth;
-                     });
-    for (const auto& item : sprites)
-    {
-        if (item.enemy)
-        {
-            DrawEnemy(r, *item.enemy);
-        }
-        else if (!item.player || m_Invulnerability <= 0 || static_cast<int>(time * 14) % 2 == 0)
-        {
-            DrawProp(r, item.position, item.prop, item.variation, time, item.player, item.emission);
-        }
-    }
-
-    DrawCombatEffects(r);
-
-    for (const auto& entry : m_ObjectStates)
-    {
-        if (!entry.second.helped && !entry.second.repaired)
-        {
-            continue;
-        }
-        Point2 p = Project(entry.first.first + .5, entry.first.second + .5, 0, r);
-        if (p.x < 0 || p.x > r.Width() || p.y < 0 || p.y > r.Height() + 100)
-        {
-            continue;
-        }
-        const Prop prop = Generate(entry.first.first, entry.first.second).prop;
-        const float offset = prop == Prop::House ? 98.f : 48.f;
-        r.Ellipse({p.x, p.y - offset * m_Zoom}, 3 * m_Zoom, 3 * m_Zoom, {.96f, .76f, .36f, 1});
-    }
-    const Target target = m_PanelOpen ? m_Interaction : FindTarget();
-    if (!m_JournalOpen && target.prop != Prop::None)
-    {
-        const Point2 p = Project(target.key.first + .5, target.key.second + .5, 0, r);
-        r.Triangle({p.x - 5, p.y + 15}, {p.x + 5, p.y + 15}, {p.x, p.y + 10}, {.96f, .80f, .43f, 1});
-    }
-
-    // A subtle frame leaves the world readable without introducing unimplemented stats.
-    const float w = static_cast<float>(r.Width()), h = static_cast<float>(r.Height());
-    for (int i = 0; i < 16; ++i)
-    {
-        const Color c = {.025f, .035f, .05f, .012f};
-        const float inset = i * 3.f;
-        r.Rect(inset, inset, w - inset * 2, 3, c);
-        r.Rect(inset, h - inset - 3, w - inset * 2, 3, c);
-        r.Rect(inset, inset, 3, h - inset * 2, c);
-        r.Rect(w - inset - 3, inset, 3, h - inset * 2, c);
-    }
-    r.BeginOverlay();
-    DrawUI(r);
-    DrawCombatUI(r);
+    SyncScene(renderer);
+    m_Scene.Draw(renderer, time);
 }

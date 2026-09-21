@@ -20,6 +20,7 @@
   <ItemGroup>
     <Text Include="ReadMe.txt" />
     <Text Include="LevelOne.txt" />
+    <Text Include="SceneGraph.txt" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h">
@@ -35,6 +36,12 @@
       <Filter>헤더 파일</Filter>
     </ClInclude>
     <ClInclude Include="PlayerState.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="Actor.h">
+      <Filter>헤더 파일</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene_graph.h">
       <Filter>헤더 파일</Filter>
     </ClInclude>
   </ItemGroup>
@@ -58,6 +65,15 @@
       <Filter>소스 파일</Filter>
     </ClCompile>
     <ClCompile Include="WorldCombatRendering.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Actor.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene_graph.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldScene.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
   </ItemGroup>

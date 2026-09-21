@@ -4,82 +4,77 @@
 #include <iomanip>
 #include <sstream>
 
-void World::DrawCombatGround(Renderer& r, float time) const
+void World::DrawRange(Renderer& r, const ActorTransform& transform, float radius, Color color) const
 {
-    auto ring = [&](double x, double y, float radius, Color color)
+    radius *= transform.scale;
+    const float inner = (std::max)(0.f, radius - .035f * transform.scale);
+    for (int segment = 0; segment < 64; ++segment)
     {
-        for (int segment = 0; segment < 64; ++segment)
-        {
-            const double a = segment * 6.283185307 / 64;
-            const double b = (segment + 1) * 6.283185307 / 64;
-            const float inner = radius - .035f;
-            r.Quad(Project(x + std::cos(a) * radius, y + std::sin(a) * radius, 0, r),
-                   Project(x + std::cos(b) * radius, y + std::sin(b) * radius, 0, r),
-                   Project(x + std::cos(b) * inner, y + std::sin(b) * inner, 0, r),
-                   Project(x + std::cos(a) * inner, y + std::sin(a) * inner, 0, r),
-                   color);
-        }
-    };
-
-    if (!m_Defeated)
-    {
-        ring(m_PlayerX, m_PlayerY, m_Player.AttackRange(), {.70f, .73f, .57f, .20f});
-        ring(m_PlayerX, m_PlayerY, m_Player.PickupRange(), {.28f, .69f, .74f, .24f});
-    }
-
-    for (const DangerZone& zone : m_DangerZones)
-    {
-        const Point2 center = Project(zone.x, zone.y, 0, r);
-        const float radiusX = zone.radius * 45.2548f * m_Zoom;
-        const float radiusY = radiusX * .5f;
-        const bool detonated = zone.remaining <= 0;
-        const float progress = 1.f - (std::max)(0.f, zone.remaining) / zone.duration;
-        r.Ellipse(center, radiusX, radiusY, {.65f, .12f, .13f, detonated ? .6f : .19f});
-        ring(zone.x, zone.y, zone.radius, {1.f, .28f, .19f, .85f});
-        r.Ellipse(center, radiusX * progress, radiusY * progress, {.9f, .22f, .11f, .23f});
-    }
-
-    for (const Drop& drop : m_Drops)
-    {
-        const Point2 p = Project(drop.x, drop.y, 6 + std::sin(time * 3 + drop.age) * 2, r);
-        r.DrawCachedMesh("drop/" + std::to_string(static_cast<int>(drop.kind)),
-                         p,
-                         m_Zoom,
-                         [&]()
-                         {
-                             const Point2 p = {0, 0};
-                             const float s = 1;
-                             const Color color =
-                                 drop.kind == DropKind::Crystal
-                                     ? Color{.25f, 1.3f, 1.6f, 1}
-                                     : (drop.kind == DropKind::Upgrade ? Color{1.9f, 1.1f, .25f, 1}
-                                                                       : Color{.93f, .32f, .38f, 1});
-                             if (drop.kind == DropKind::Healing)
-                             {
-                                 r.Rect(p.x - 2 * s, p.y - 6 * s, 4 * s, 12 * s, color);
-                                 r.Rect(p.x - 6 * s, p.y - 2 * s, 12 * s, 4 * s, color);
-                             }
-                             else
-                             {
-                                 r.Quad({p.x, p.y - 7 * s},
-                                        {p.x + 5 * s, p.y},
-                                        {p.x, p.y + 7 * s},
-                                        {p.x - 5 * s, p.y},
-                                        color);
-                             }
-                         });
+        const double a = segment * 6.283185307 / 64;
+        const double b = (segment + 1) * 6.283185307 / 64;
+        r.Quad(
+            Project(
+                transform.x + std::cos(a) * radius, transform.y + std::sin(a) * radius, transform.height, r),
+            Project(
+                transform.x + std::cos(b) * radius, transform.y + std::sin(b) * radius, transform.height, r),
+            Project(
+                transform.x + std::cos(b) * inner, transform.y + std::sin(b) * inner, transform.height, r),
+            Project(
+                transform.x + std::cos(a) * inner, transform.y + std::sin(a) * inner, transform.height, r),
+            color);
     }
 }
 
-void World::DrawEnemy(Renderer& r, const Enemy& enemy) const
+void World::DrawDanger(Renderer& r, const DangerZone& zone, const ActorTransform& transform) const
 {
-    const Point2 p = Project(enemy.x, enemy.y, 0, r);
+    const Point2 center = Project(transform.x, transform.y, transform.height, r);
+    const float radiusX = zone.radius * 45.2548f * m_Zoom * transform.scale;
+    const float radiusY = radiusX * .5f;
+    const bool detonated = zone.remaining <= 0;
+    const float progress = 1.f - (std::max)(0.f, zone.remaining) / zone.duration;
+    r.Ellipse(center, radiusX, radiusY, {.65f, .12f, .13f, detonated ? .6f : .19f});
+    DrawRange(r, transform, zone.radius, {1.f, .28f, .19f, .85f});
+    r.Ellipse(center, radiusX * progress, radiusY * progress, {.9f, .22f, .11f, .23f});
+}
+
+void World::DrawDrop(Renderer& r, const Drop& drop, const ActorTransform& transform, float time) const
+{
+    const Point2 origin =
+        Project(transform.x,
+                transform.y,
+                transform.height + (6 + std::sin(time * 3 + drop.age) * 2) * transform.scale,
+                r);
+    r.DrawCachedMesh("drop/" + std::to_string(static_cast<int>(drop.kind)),
+                     origin,
+                     m_Zoom * transform.scale,
+                     [&]()
+                     {
+                         const Color color =
+                             drop.kind == DropKind::Crystal
+                                 ? Color{.25f, 1.3f, 1.6f, 1}
+                                 : (drop.kind == DropKind::Upgrade ? Color{1.9f, 1.1f, .25f, 1}
+                                                                   : Color{.93f, .32f, .38f, 1});
+                         if (drop.kind == DropKind::Healing)
+                         {
+                             r.Rect(-2, -6, 4, 12, color);
+                             r.Rect(-6, -2, 12, 4, color);
+                         }
+                         else
+                         {
+                             r.Quad({0, -7}, {5, 0}, {0, 7}, {-5, 0}, color);
+                         }
+                     });
+}
+
+void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float height) const
+{
+    const Point2 p = Project(enemy.x, enemy.y, height, r);
     if (p.x < -100 || p.x > r.Width() + 100 || p.y < -100 || p.y > r.Height() + 100)
     {
         return;
     }
 
-    const float s = m_Zoom * (enemy.boss ? 2.2f : 1.f);
+    const float s = m_Zoom * actorScale * (enemy.boss ? 2.2f : 1.f);
     const bool enraged = enemy.boss && enemy.health < enemy.maximumHealth * .5f;
     r.DrawCachedMesh("enemy/" + std::to_string(enemy.boss) + "/" + std::to_string(enraged),
                      p,
@@ -120,19 +115,20 @@ void World::DrawEnemy(Renderer& r, const Enemy& enemy) const
            {.78f, .27f, .22f, 1});
 }
 
-void World::DrawCombatEffects(Renderer& r) const
+void World::DrawProjectile(Renderer& r, const Projectile& shot, const ActorTransform& transform) const
 {
-    for (const Projectile& shot : m_Projectiles)
-    {
-        const Point2 head = Project(shot.x, shot.y, 14, r);
-        const Point2 tail = Project(shot.x - shot.dx * .3, shot.y - shot.dy * .3, 14, r);
-        r.Quad({head.x, head.y - 2 * m_Zoom},
-               {head.x, head.y + 2 * m_Zoom},
-               {tail.x, tail.y + m_Zoom},
-               {tail.x, tail.y - m_Zoom},
-               {.55f, 1.4f, 2.1f, 1});
-        r.Ellipse(head, 2.8f * m_Zoom, 2.8f * m_Zoom, {1.5f, 2.f, 2.4f, 1});
-    }
+    const float size = m_Zoom * transform.scale;
+    const Point2 head = Project(transform.x, transform.y, transform.height, r);
+    const Point2 tail = Project(transform.x - shot.dx * .3 * transform.scale,
+                                transform.y - shot.dy * .3 * transform.scale,
+                                transform.height,
+                                r);
+    r.Quad({head.x, head.y - 2 * size},
+           {head.x, head.y + 2 * size},
+           {tail.x, tail.y + size},
+           {tail.x, tail.y - size},
+           {.55f, 1.4f, 2.1f, 1});
+    r.Ellipse(head, 2.8f * size, 2.8f * size, {1.5f, 2.f, 2.4f, 1});
 }
 
 void World::DrawCombatUI(Renderer& r) const
