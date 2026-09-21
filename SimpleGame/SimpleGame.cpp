@@ -12,6 +12,7 @@ but WITHOUT ANY WARRANTY.
 #include <algorithm>
 #include <chrono>
 #include <cctype>
+#include <cstdint>
 #include <iostream>
 #include <sstream>
 #include <windows.h>
@@ -30,12 +31,15 @@ using Clock = std::chrono::steady_clock;
 Clock::time_point lastTick;
 float worldTime = 0;
 
-void UpdateFrameTitle()
+void UpdateFrameStatistics()
 {
     const auto now = Clock::now();
     static Clock::time_point sampleStart;
     static unsigned int frameCount = 0;
     static bool sampleStarted = false;
+    static std::uint64_t totalDrawCalls = 0;
+    static std::uint64_t minimumDrawCalls = 0;
+    static std::uint64_t maximumDrawCalls = 0;
 
     if (!sampleStarted)
     {
@@ -45,6 +49,11 @@ void UpdateFrameTitle()
     }
 
     ++frameCount;
+    const std::uint64_t drawCalls = renderer->FrameDrawCalls();
+    totalDrawCalls += drawCalls;
+    minimumDrawCalls = frameCount == 1 ? drawCalls : (std::min)(minimumDrawCalls, drawCalls);
+    maximumDrawCalls = frameCount == 1 ? drawCalls : (std::max)(maximumDrawCalls, drawCalls);
+
     const double elapsed = std::chrono::duration<double>(now - sampleStart).count();
     if (elapsed < .5)
     {
@@ -63,8 +72,18 @@ void UpdateFrameTitle()
           << " | exposure " << renderer->Exposure();
     glutSetWindowTitle(title.str().c_str());
 
+    // Log a summary instead of writing every frame, which would distort the measurement.
+    std::ostringstream log;
+    log.precision(1);
+    log << std::fixed << "[Performance] FPS=" << fps << " | Frame=" << frameMilliseconds
+        << " ms | DrawCalls/frame: last=" << drawCalls
+        << " avg=" << static_cast<double>(totalDrawCalls) / frameCount << " min=" << minimumDrawCalls
+        << " max=" << maximumDrawCalls << " | samples=" << frameCount << '\n';
+    std::cout << log.str() << std::flush;
+
     sampleStart = now;
     frameCount = 0;
+    totalDrawCalls = 0;
 }
 
 void Close()
@@ -84,7 +103,7 @@ void Display()
     world.Draw(*renderer, worldTime);
     renderer->EndFrame();
     glutSwapBuffers();
-    UpdateFrameTitle();
+    UpdateFrameStatistics();
 }
 
 void Resize(int width, int height)
@@ -244,7 +263,8 @@ int main(int argc, char** argv)
               << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
               << "R: retry after defeat or victory, otherwise reset zoom; H: postprocess; Esc: close/exit.\n"
               << "Random seed per launch; retry keeps the seed. Save/load and death inheritance are not "
-                 "implemented.\n";
+                 "implemented.\n"
+              << "Performance: FPS, frame interval and draw calls/frame logged every 0.5 seconds.\n";
     glutDisplayFunc(Display);
     glutReshapeFunc(Resize);
     glutKeyboardFunc(KeyDown);

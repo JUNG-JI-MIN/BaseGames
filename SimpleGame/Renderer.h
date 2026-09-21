@@ -36,6 +36,12 @@ public:
     void BeginOverlay();
     void EndFrame();
 
+    // Actual draw submissions since BeginFrame, including postprocessing and UI.
+    std::uint64_t FrameDrawCalls() const
+    {
+        return m_FrameDrawCalls;
+    }
+
     void TogglePostProcessing()
     {
         m_PostEnabled = !m_PostEnabled;
@@ -81,6 +87,8 @@ private:
     };
 
     void Add(Point2 p, Color c);
+    void SubmitDrawArrays(GLenum mode, GLint first, GLsizei count);
+    std::uint64_t m_FrameDrawCalls = 0;
     GLuint m_Program = 0, m_VBO = 0, m_VAO = 0;
     GLint m_Viewport = -1;
     int m_Width = 1, m_Height = 1;

@@ -201,6 +201,7 @@ void Renderer::Resize(int width, int height)
 
 void Renderer::BeginFrame()
 {
+    m_FrameDrawCalls = 0;
     ++m_Frame;
     TrimMeshCache(0);
     m_Vertices.clear();
@@ -251,6 +252,12 @@ void Renderer::BeginOverlay()
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 }
 
+void Renderer::SubmitDrawArrays(GLenum mode, GLint first, GLsizei count)
+{
+    glDrawArrays(mode, first, count);
+    ++m_FrameDrawCalls;
+}
+
 void Renderer::Flush()
 {
     if (!IsInitialized() || m_Vertices.empty())
@@ -264,7 +271,7 @@ void Renderer::Flush()
     glBindVertexArray(m_VAO);
     glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
     glBufferData(GL_ARRAY_BUFFER, m_Vertices.size() * sizeof(Vertex), m_Vertices.data(), GL_STREAM_DRAW);
-    glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(m_Vertices.size()));
+    SubmitDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(m_Vertices.size()));
     glBindVertexArray(0);
     glUseProgram(0);
     m_Vertices.clear();
@@ -527,7 +534,7 @@ void Renderer::Composite()
     glBindFramebuffer(GL_FRAMEBUFFER, m_BloomFBO[0]);
     glBindTexture(GL_TEXTURE_2D, m_SceneTexture);
     glUniform1i(mode, 0);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    SubmitDrawArrays(GL_TRIANGLES, 0, 3);
     glUniform1i(mode, 1);
     // Ping-pong between different textures; never sample the active render target.
     for (int pass = 0; pass < 6; ++pass)
@@ -538,7 +545,7 @@ void Renderer::Composite()
         // Widen successive blur pairs for a soft falloff without a drawn halo boundary.
         const float radius = 1.f + static_cast<float>(pass / 2) * .8f;
         glUniform2f(direction, pass % 2 == 0 ? radius : 0.f, pass % 2 == 0 ? 0.f : radius);
-        glDrawArrays(GL_TRIANGLES, 0, 3);
+        SubmitDrawArrays(GL_TRIANGLES, 0, 3);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, m_Width, m_Height);
@@ -550,7 +557,7 @@ void Renderer::Composite()
     glBindTexture(GL_TEXTURE_2D, m_BloomTexture[0]);
     glUniform1i(glGetUniformLocation(m_CompositeProgram, "u_Bloom"), 1);
     glUniform1f(glGetUniformLocation(m_CompositeProgram, "u_Exposure"), m_Exposure);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    SubmitDrawArrays(GL_TRIANGLES, 0, 3);
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, 0);
@@ -693,7 +700,7 @@ void Renderer::DrawCachedMesh(const std::string& key,
     glUniform2f(m_Viewport, static_cast<float>(m_Width), static_cast<float>(m_Height));
     glUniform3f(m_Transform, origin.x, origin.y, scale);
     glBindVertexArray(mesh.vao);
-    glDrawArrays(GL_TRIANGLES, 0, mesh.count);
+    SubmitDrawArrays(GL_TRIANGLES, 0, mesh.count);
     glBindVertexArray(0);
     glUseProgram(0);
 }
