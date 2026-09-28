@@ -2,6 +2,7 @@
 #include "World.h"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <vector>
 
 namespace
@@ -254,7 +255,9 @@ void World::DrawProp(Renderer& r,
                      (m_Zoom * actorScale),
                      [&]()
                      {
-                         BuildProp(r, {0, 0}, 1, prop, variation, 0, player, emission);
+                         // The geometry must be identical for every use of this persistent key.
+                         const float meshVariation = prop == Prop::Tree ? variant / 100.f : variation;
+                         BuildProp(r, {0, 0}, 1, prop, meshVariation, 0, player, emission);
                      });
 }
 
@@ -346,6 +349,11 @@ void World::BuildProp(Renderer& r,
 
 void World::Draw(Renderer& renderer, float time)
 {
+    const auto start = std::chrono::steady_clock::now();
     SyncScene(renderer);
+    const auto synchronized = std::chrono::steady_clock::now();
     m_Scene.Draw(renderer, time);
+    renderer.RecordSceneTimings(
+        std::chrono::duration<double, std::milli>(synchronized - start).count(),
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - synchronized).count());
 }

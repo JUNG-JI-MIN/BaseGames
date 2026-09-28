@@ -136,19 +136,14 @@ Renderer::Renderer(int width, int height)
         return;
     }
     m_Viewport = glGetUniformLocation(m_Program, "u_Viewport");
-    m_Transform = glGetUniformLocation(m_Program, "u_Transform");
     m_Linearize = glGetUniformLocation(m_Program, "u_Linearize");
-    glGenVertexArrays(1, &m_VAO);
-    glGenBuffers(1, &m_VBO);
-    glBindVertexArray(m_VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
-    glEnableVertexAttribArray(1);
-    glVertexAttribPointer(
-        1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, r)));
-    glBindVertexArray(0);
-    m_Vertices.reserve(150000);
+    InitializeBatch();
+    InitializeDiskCache();
+    auto& log = PerformanceLog::Get();
+    log.Event("device",
+              std::string("vendor=") + reinterpret_cast<const char*>(glGetString(GL_VENDOR)) +
+                  " renderer=" + reinterpret_cast<const char*>(glGetString(GL_RENDERER)) +
+                  " version=" + reinterpret_cast<const char*>(glGetString(GL_VERSION)));
     m_BloomProgram = PostProgram(L"Bloom.fs");
     m_CompositeProgram = PostProgram(L"Composite.fs");
     CreatePostTargets();
@@ -160,10 +155,8 @@ Renderer::Renderer(int width, int height)
 
 Renderer::~Renderer()
 {
-    for (auto& entry : m_MeshCache)
-    {
-        ReleaseMesh(entry.second);
-    }
+    glDeleteTextures(1, &m_AtlasTexture);
+    glDeleteBuffers(1, &m_AtlasBuffer);
     DeletePostTargets();
     if (m_BloomProgram)
     {
@@ -203,8 +196,9 @@ void Renderer::BeginFrame()
 {
     m_FrameDrawCalls = 0;
     ++m_Frame;
-    TrimMeshCache(0);
-    m_Vertices.clear();
+    m_Stats = {};
+    m_Stats.frame = m_Frame;
+    m_Instances.clear();
     m_Overlay = false;
     glBindFramebuffer(GL_FRAMEBUFFER, PostProcessingActive() ? m_SceneFBO : 0);
     glViewport(0, 0, m_Width, m_Height);
@@ -232,6 +226,8 @@ void Renderer::EndFrame()
         BeginOverlay();
     }
     Flush();
+    m_Stats.residentMeshes = m_MeshCache.size();
+    m_Stats.residentBytes = m_MeshBytes;
 }
 
 void Renderer::BeginOverlay()
@@ -255,39 +251,30 @@ void Renderer::BeginOverlay()
 void Renderer::SubmitDrawArrays(GLenum mode, GLint first, GLsizei count)
 {
     glDrawArrays(mode, first, count);
-    ++m_FrameDrawCalls;
-}
-
-void Renderer::Flush()
-{
-    if (!IsInitialized() || m_Vertices.empty())
-    {
-        return;
-    }
-    glUseProgram(m_Program);
-    glUniform1i(m_Linearize, PostProcessingActive() && !m_Overlay ? 1 : 0);
-    glUniform2f(m_Viewport, static_cast<float>(m_Width), static_cast<float>(m_Height));
-    glUniform3f(m_Transform, 0, 0, 1);
-    glBindVertexArray(m_VAO);
-    glBindBuffer(GL_ARRAY_BUFFER, m_VBO);
-    glBufferData(GL_ARRAY_BUFFER, m_Vertices.size() * sizeof(Vertex), m_Vertices.data(), GL_STREAM_DRAW);
-    SubmitDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(m_Vertices.size()));
-    glBindVertexArray(0);
-    glUseProgram(0);
-    m_Vertices.clear();
+    CountDraw();
 }
 
 void Renderer::Add(Point2 p, Color c)
 {
-    auto& vertices = m_Capture ? *m_Capture : m_Vertices;
-    vertices.push_back({p.x, p.y, c.r, c.g, c.b, c.a});
+    m_Capture->push_back({p.x, p.y, c.r, c.g, c.b, c.a});
 }
 
 void Renderer::Triangle(Point2 a, Point2 b, Point2 c, Color color)
 {
-    Add(a, color);
-    Add(b, color);
-    Add(c, color);
+    if (m_Capture)
+    {
+        Add(a, color);
+        Add(b, color);
+        Add(c, color);
+        return;
+    }
+    const auto& mesh = GetMesh("primitive/triangle/v1",
+                               [&]()
+                               {
+                                   Triangle({0, 0}, {1, 0}, {0, 1}, {1, 1, 1, 1});
+                               });
+    ++m_Stats.primitiveSubmissions;
+    QueueMesh(mesh, a, {b.x - a.x, b.y - a.y}, {c.x - a.x, c.y - a.y}, color);
 }
 
 void Renderer::Quad(Point2 a, Point2 b, Point2 c, Point2 d, Color color)
@@ -298,11 +285,33 @@ void Renderer::Quad(Point2 a, Point2 b, Point2 c, Point2 d, Color color)
 
 void Renderer::Rect(float x, float y, float w, float h, Color c)
 {
-    Quad({x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}, c);
+    if (m_Capture)
+    {
+        Quad({x, y}, {x + w, y}, {x + w, y + h}, {x, y + h}, c);
+        return;
+    }
+    const auto& mesh = GetMesh("primitive/quad/v1",
+                               [&]()
+                               {
+                                   Quad({0, 0}, {1, 0}, {1, 1}, {0, 1}, {1, 1, 1, 1});
+                               });
+    ++m_Stats.primitiveSubmissions;
+    QueueMesh(mesh, {x, y}, {w, 0}, {0, h}, c);
 }
 
 void Renderer::Ellipse(Point2 center, float rx, float ry, Color color)
 {
+    if (!m_Capture)
+    {
+        const auto& mesh = GetMesh("primitive/ellipse24/v1",
+                                   [&]()
+                                   {
+                                       Ellipse({0, 0}, 1, 1, {1, 1, 1, 1});
+                                   });
+        ++m_Stats.primitiveSubmissions;
+        QueueMesh(mesh, center, {rx, 0}, {0, ry}, color);
+        return;
+    }
     static const std::array<Point2, 25> circle = []()
     {
         std::array<Point2, 25> points;
@@ -436,12 +445,18 @@ float Renderer::Text(float x, float y, const std::wstring& text, Color color, fl
             x = start;
             y += lineHeight;
         }
-        for (const GlyphRun& run : glyph.runs)
-        {
-            Color ink = color;
-            ink.a *= run.alpha;
-            Rect(x + run.x * scale, y + run.y * scale, run.width * scale, scale, ink);
-        }
+        DrawCachedMesh(
+            "glyph/malgun24/v1/" + std::to_string(static_cast<unsigned int>(character)),
+            {x, y},
+            scale,
+            [&]()
+            {
+                for (const GlyphRun& run : glyph.runs)
+                {
+                    Rect(run.x, run.y, run.width, 1, {1, 1, 1, run.alpha});
+                }
+            },
+            color);
         x += glyph.advance * scale;
     }
     return y + lineHeight;
@@ -523,6 +538,7 @@ void Renderer::CreatePostTargets()
 
 void Renderer::Composite()
 {
+    m_InPost = true;
     glDisable(GL_BLEND);
     glBindVertexArray(m_VAO);
     glActiveTexture(GL_TEXTURE0);
@@ -563,144 +579,5 @@ void Renderer::Composite()
     glBindTexture(GL_TEXTURE_2D, 0);
     glBindVertexArray(0);
     glUseProgram(0);
-}
-
-void Renderer::ReleaseMesh(CachedMesh& mesh)
-{
-    if (mesh.vbo)
-    {
-        glDeleteBuffers(1, &mesh.vbo);
-    }
-
-    if (mesh.vao)
-    {
-        glDeleteVertexArrays(1, &mesh.vao);
-    }
-
-    mesh = CachedMesh{};
-}
-
-void Renderer::TrimMeshCache(size_t incomingBytes)
-{
-    const size_t budget = 32 * 1024 * 1024;
-    const size_t entryLimit = 512;
-
-    while (!m_MeshCache.empty())
-    {
-        auto oldest = std::min_element(m_MeshCache.begin(),
-                                       m_MeshCache.end(),
-                                       [](const std::pair<const std::string, CachedMesh>& a,
-                                          const std::pair<const std::string, CachedMesh>& b)
-                                       {
-                                           return a.second.lastUsed < b.second.lastUsed;
-                                       });
-
-        const bool overBudget = m_MeshBytes + incomingBytes > budget ||
-                                m_MeshCache.size() + (incomingBytes > 0 ? 1 : 0) > entryLimit;
-        const bool stale = m_Frame - oldest->second.lastUsed > 180;
-
-        if (!overBudget && !stale)
-        {
-            break;
-        }
-
-        m_MeshBytes -= oldest->second.bytes;
-        ReleaseMesh(oldest->second);
-        m_MeshCache.erase(oldest);
-    }
-}
-
-void Renderer::DrawCachedMesh(const std::string& key,
-                              Point2 origin,
-                              float scale,
-                              const std::function<void()>& builder)
-{
-    // Cache builders must be flat; object builders emit Triangle/Quad/Ellipse directly.
-    if (m_Capture || !IsInitialized())
-    {
-        return;
-    }
-
-    auto found = m_MeshCache.find(key);
-    if (found == m_MeshCache.end())
-    {
-        std::vector<Vertex> geometry;
-        m_Capture = &geometry;
-
-        try
-        {
-            builder();
-        }
-        catch (...)
-        {
-            m_Capture = nullptr;
-            throw;
-        }
-
-        m_Capture = nullptr;
-        if (geometry.empty())
-        {
-            return;
-        }
-
-        CachedMesh mesh;
-        mesh.bytes = geometry.size() * sizeof(Vertex);
-        mesh.count = static_cast<GLsizei>(geometry.size());
-        mesh.lastUsed = m_Frame;
-        TrimMeshCache(mesh.bytes);
-        glGenVertexArrays(1, &mesh.vao);
-        glGenBuffers(1, &mesh.vbo);
-
-        if (mesh.vao && mesh.vbo && mesh.bytes <= 32 * 1024 * 1024)
-        {
-            glBindVertexArray(mesh.vao);
-            glBindBuffer(GL_ARRAY_BUFFER, mesh.vbo);
-            glBufferData(GL_ARRAY_BUFFER, mesh.bytes, geometry.data(), GL_STATIC_DRAW);
-            glEnableVertexAttribArray(0);
-            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
-            glEnableVertexAttribArray(1);
-            glVertexAttribPointer(
-                1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, r)));
-            GLint allocated = 0;
-            glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &allocated);
-            glBindVertexArray(0);
-
-            if (allocated != static_cast<GLint>(mesh.bytes))
-            {
-                ReleaseMesh(mesh);
-            }
-        }
-        else
-        {
-            ReleaseMesh(mesh);
-        }
-
-        if (!mesh.vao || !mesh.vbo)
-        {
-            // Preserve visibility and painter order when a static allocation is unavailable.
-            for (const Vertex& vertex : geometry)
-            {
-                Add({origin.x + vertex.x * scale, origin.y + vertex.y * scale},
-                    {vertex.r, vertex.g, vertex.b, vertex.a});
-            }
-
-            return;
-        }
-
-        found = m_MeshCache.emplace(key, mesh).first;
-        m_MeshBytes += mesh.bytes;
-    }
-
-    // Render cached and transient batches in submission order (including transparent layers).
-    Flush();
-    CachedMesh& mesh = found->second;
-    mesh.lastUsed = m_Frame;
-    glUseProgram(m_Program);
-    glUniform1i(m_Linearize, PostProcessingActive() && !m_Overlay ? 1 : 0);
-    glUniform2f(m_Viewport, static_cast<float>(m_Width), static_cast<float>(m_Height));
-    glUniform3f(m_Transform, origin.x, origin.y, scale);
-    glBindVertexArray(mesh.vao);
-    SubmitDrawArrays(GL_TRIANGLES, 0, mesh.count);
-    glBindVertexArray(0);
-    glUseProgram(0);
+    m_InPost = false;
 }

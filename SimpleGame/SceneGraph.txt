@@ -8,6 +8,8 @@ Actor / Scene_graph 구조
 - World: 전투, 충돌, 상호작용, 지역 생성 같은 게임 규칙을 계산한다.
 - World::SyncScene: 게임 상태를 화면 Actor에 반영하는 연결 계층이다.
 - Renderer: 공유 GPU 메시 캐시와 실제 OpenGL 출력 및 후처리를 담당한다.
+  2026-09-22부터 파일 메시 캐시와 공용 atlas를 사용하며 Draw 요청을 순서대로 모아
+  삼각형 인스턴스로 일괄 제출한다. Actor 수와 GPU Drawcall 수는 서로 다르다.
 
 월드 구조
 world

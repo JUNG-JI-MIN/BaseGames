@@ -13,6 +13,13 @@ World::World()
     m_NoticeSeconds = 12;
 }
 
+void World::SetSeed(std::uint64_t seed)
+{
+    m_WorldSeed = seed;
+    m_Chunks.clear();
+    RestartLevel();
+}
+
 void World::RestartLevel()
 {
     m_Scene.Clear();

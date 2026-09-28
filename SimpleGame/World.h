@@ -17,6 +17,12 @@ public:
     void Draw(Renderer& renderer, float time);
     void ChangeZoom(float factor);
     void ResetView();
+    void SetSeed(std::uint64_t seed);
+
+    std::uint64_t Seed() const
+    {
+        return m_WorldSeed;
+    }
 
     void ToggleGrid()
     {

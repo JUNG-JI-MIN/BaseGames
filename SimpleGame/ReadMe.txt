@@ -193,11 +193,27 @@ Actor.cpp/h, Scene_graph.cpp/h, WorldScene.cpp를 추가했다.
 - [Performance] 로그를 0.5초 간격으로 출력한다. FPS와 Frame(ms)는 창 제목과 같은
   구간의 실제 완료 프레임 간격을 사용하며, 타이머 대기와 버퍼 교환 시간도 포함한다.
   GPU 실행 시간만을 측정하는 값은 아니다.
-- DrawCalls/frame은 매 프레임 초기화하여 실제 glDrawArrays 호출 횟수를 센다.
+- DrawCalls/frame은 매 프레임 초기화하여 실제 glDrawArrays 및 glDrawArraysInstanced 호출 횟수를 센다.
   지형, 캐시된 메시, 동적 배치, UI, Bloom 및 최종 합성 패스를 모두 포함한다.
   glDrawBuffer는 출력 대상 설정이므로 Drawcall에 포함하지 않는다.
 - last는 마지막 완료 프레임, avg/min/max는 해당 구간의 프레임당 호출 수,
   samples는 통계에 포함된 프레임 수다. 콘솔 출력 부담을 줄이기 위해 매 프레임
   출력하지 않고 구간별로 집계한다.
-- 렌더링 호출은 Renderer::SubmitDrawArrays를 통해 제출한다. 새로운 종류의
-  glDraw 함수를 도입할 때에도 같은 프레임 카운터를 증가시키도록 연결해야 한다.
+- 일반 렌더링은 Renderer::Flush의 인스턴스 배치로, 후처리는 SubmitDrawArrays로 제출한다.
+  두 경로 모두 CountDraw를 통해 집계한다. 새로운 종류의 glDraw 함수도 이 집계에 연결해야 한다.
+
+일괄 렌더링 / 파일 메시 캐시 / 분석 기록 (2026-09-22)
+----------------------------------------------------------------------
+- 공용 GPU 메시 atlas와 순서를 보존하는 삼각형 단위 인스턴싱으로 서로 다른 메시도 함께 제출한다.
+  Actor 및 Scene_graph가 정한 순서, UI와 HDR/Bloom 패스 경계를 유지한다.
+- 지형·오브젝트·글자·사거리 메시와 기본 삼각형/사각형/타원을 캐싱한다.
+  움직임·줌·색·불꽃 변형은 인스턴스 데이터로 갱신하고 원본 정점 생성은 cache miss 때만 수행한다.
+- 실행 파일 옆 Cache/Meshes/v2에 메시 파일을 저장하고 다음 실행에서 읽는다.
+  버전·정확한 키·체크섬 등을 검사하고 손상된 파일은 생성기로 복구한다.
+- 실행 파일 옆 Diagnostics/<세션>에 프레임 CSV와 메시 생성/로드/회수 이벤트를 기록한다.
+  콘솔 0.5초 요약에는 월드/UI/후처리 Drawcall, CPU 렌더 시간, 캐시 통계, 전송량도 포함된다.
+- --seed 12345처럼 실행 인수를 주면 같은 지형으로 비교할 수 있다. 기본은 매 실행 무작위 시드다.
+- 구조 분석과 측정 방법: ../reports/performance/2026-09-22-renderer-batching.md
+  로그 비교 도구: ../tools/analyze_performance.py (Python 3.8 이상)
+- C++17이 필요하며 프로젝트 설정에 반영했다. 실제 호출 수와 속도 변화는 아직 측정하지 않았다.
+  빌드·실행·화면 확인·분석 도구 실행 및 Push는 수행하지 않았다.

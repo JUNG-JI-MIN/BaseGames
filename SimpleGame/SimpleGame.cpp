@@ -15,6 +15,7 @@ but WITHOUT ANY WARRANTY.
 #include <cstdint>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <windows.h>
 #include "Dependencies/glew.h"
 #include "Dependencies/freeglut.h"
@@ -30,8 +31,9 @@ bool arrows[256] = {};
 using Clock = std::chrono::steady_clock;
 Clock::time_point lastTick;
 float worldTime = 0;
+double pendingUpdateMs = 0;
 
-void UpdateFrameStatistics()
+void UpdateFrameStatistics(double cpuMs, double swapMs)
 {
     const auto now = Clock::now();
     static Clock::time_point sampleStart;
@@ -40,6 +42,8 @@ void UpdateFrameStatistics()
     static std::uint64_t totalDrawCalls = 0;
     static std::uint64_t minimumDrawCalls = 0;
     static std::uint64_t maximumDrawCalls = 0;
+    static std::uint64_t builds = 0, loads = 0, misses = 0, hits = 0, uploadBytes = 0;
+    static double totalCpuMs = 0, totalSwapMs = 0;
 
     if (!sampleStarted)
     {
@@ -53,6 +57,14 @@ void UpdateFrameStatistics()
     totalDrawCalls += drawCalls;
     minimumDrawCalls = frameCount == 1 ? drawCalls : (std::min)(minimumDrawCalls, drawCalls);
     maximumDrawCalls = frameCount == 1 ? drawCalls : (std::max)(maximumDrawCalls, drawCalls);
+    const auto& stats = renderer->FrameStats();
+    builds += stats.meshBuilds;
+    loads += stats.diskLoads;
+    misses += stats.cacheMisses;
+    hits += stats.cacheHits;
+    uploadBytes += stats.atlasUploadBytes + stats.instanceUploadBytes;
+    totalCpuMs += cpuMs;
+    totalSwapMs += swapMs;
 
     const double elapsed = std::chrono::duration<double>(now - sampleStart).count();
     if (elapsed < .5)
@@ -78,12 +90,26 @@ void UpdateFrameStatistics()
     log << std::fixed << "[Performance] FPS=" << fps << " | Frame=" << frameMilliseconds
         << " ms | DrawCalls/frame: last=" << drawCalls
         << " avg=" << static_cast<double>(totalDrawCalls) / frameCount << " min=" << minimumDrawCalls
-        << " max=" << maximumDrawCalls << " | samples=" << frameCount << '\n';
+        << " max=" << maximumDrawCalls << " | samples=" << frameCount
+        << " | Draws(last W/UI/Post)=" << stats.worldDraws << '/' << stats.uiDraws << '/' << stats.postDraws
+        << " | CPU render(avg)=" << totalCpuMs / frameCount << " ms | Swap(avg)=" << totalSwapMs / frameCount
+        << " ms | Cache(window hit/miss/build/load)=" << hits << '/' << misses << '/' << builds << '/'
+        << loads << " | Upload(avg KiB)=" << uploadBytes / (1024.0 * frameCount) << '\n';
     std::cout << log.str() << std::flush;
+    PerformanceLog::Get().Event("summary", log.str().substr(0, log.str().size() - 1));
+    PerformanceLog::Get().Event(
+        "scene",
+        "frame=" + std::to_string(stats.frame) + " player_x=" + std::to_string(world.PlayerX()) +
+            " player_y=" + std::to_string(world.PlayerY()) +
+            " chunks=" + std::to_string(world.LoadedChunks()) + " zoom=" + std::to_string(world.Zoom()) +
+            " hdr=" + std::to_string(renderer->PostProcessingActive()));
+    PerformanceLog::Get().Flush();
 
     sampleStart = now;
     frameCount = 0;
     totalDrawCalls = 0;
+    builds = loads = misses = hits = uploadBytes = 0;
+    totalCpuMs = totalSwapMs = 0;
 }
 
 void Close()
@@ -91,6 +117,7 @@ void Close()
     // freeglut invokes this while the window's GL context is still available.
     delete renderer;
     renderer = nullptr;
+    PerformanceLog::Get().Flush();
 }
 
 void Display()
@@ -99,11 +126,31 @@ void Display()
     {
         return;
     }
+    const auto start = Clock::now();
     renderer->BeginFrame();
     world.Draw(*renderer, worldTime);
     renderer->EndFrame();
+    const auto beforeSwap = Clock::now();
     glutSwapBuffers();
-    UpdateFrameStatistics();
+    const auto presented = Clock::now();
+    static Clock::time_point previousPresent;
+    static bool hasPrevious = false;
+    const double intervalMs =
+        hasPrevious ? std::chrono::duration<double, std::milli>(presented - previousPresent).count() : -1;
+    const double cpuMs = std::chrono::duration<double, std::milli>(beforeSwap - start).count();
+    const double swapMs = std::chrono::duration<double, std::milli>(presented - beforeSwap).count();
+    PerformanceLog::Get().Frame(renderer->FrameStats(),
+                                intervalMs,
+                                cpuMs,
+                                pendingUpdateMs,
+                                swapMs,
+                                renderer->Width(),
+                                renderer->Height(),
+                                renderer->PostProcessingActive());
+    previousPresent = presented;
+    hasPrevious = true;
+    pendingUpdateMs = 0;
+    UpdateFrameStatistics(cpuMs, swapMs);
 }
 
 void Resize(int width, int height)
@@ -137,7 +184,9 @@ void Tick(int)
         static_cast<float>((keys['d'] || arrows[GLUT_KEY_RIGHT]) - (keys['a'] || arrows[GLUT_KEY_LEFT]));
     const float y =
         static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
+    const auto updateStart = Clock::now();
     world.Update(focused ? dt : 0.f, x, y, renderer->Width(), renderer->Height());
+    pendingUpdateMs += std::chrono::duration<double, std::milli>(Clock::now() - updateStart).count();
     worldTime += dt;
     glutPostRedisplay();
     glutTimerFunc(16, Tick, 0);
@@ -231,6 +280,40 @@ void Wheel(int, int direction, int, int)
 
 int main(int argc, char** argv)
 {
+    // Strip our option before freeglut sees it. Seed replay makes cache and performance comparisons
+    // repeatable.
+    int remaining = 1;
+    for (int i = 1; i < argc; ++i)
+    {
+        if (std::string(argv[i]) == "--seed")
+        {
+            if (++i >= argc)
+            {
+                std::cerr << "--seed requires an unsigned decimal integer.\n";
+                return 1;
+            }
+            try
+            {
+                const std::string value = argv[i];
+                if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
+                {
+                    throw std::invalid_argument("seed");
+                }
+                world.SetSeed(std::stoull(value));
+            }
+            catch (const std::exception&)
+            {
+                std::cerr << "Invalid --seed value.\n";
+                return 1;
+            }
+        }
+        else
+        {
+            argv[remaining++] = argv[i];
+        }
+    }
+    argc = remaining;
+    argv[argc] = nullptr;
     glutInit(&argc, argv);
     glutInitContextVersion(3, 3);
     glutInitContextProfile(GLUT_CORE_PROFILE);
@@ -253,18 +336,25 @@ int main(int argc, char** argv)
     renderer = new Renderer(1280, 800);
     if (!renderer->IsInitialized())
     {
-        std::cerr << "Renderer initialization failed. See the shader error above.\n";
+        std::cerr << "Renderer initialization failed. See the initialization errors above.\n";
         Close();
         glutDestroyWindow(window);
         return 1;
     }
     world.Update(0, 0, 0, renderer->Width(), renderer->Height());
-    std::cout << "BaseGames - Level 1: Ashen Frontier\n"
-              << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
-              << "R: retry after defeat or victory, otherwise reset zoom; H: postprocess; Esc: close/exit.\n"
-              << "Random seed per launch; retry keeps the seed. Save/load and death inheritance are not "
-                 "implemented.\n"
-              << "Performance: FPS, frame interval and draw calls/frame logged every 0.5 seconds.\n";
+    PerformanceLog::Get().Event("world",
+                                "seed=" + std::to_string(world.Seed()) +
+                                    " timer_ms=16 viewport=" + std::to_string(renderer->Width()) + "x" +
+                                    std::to_string(renderer->Height()));
+    std::cout
+        << "BaseGames - Level 1: Ashen Frontier\n"
+        << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
+        << "R: retry after defeat or victory, otherwise reset zoom; H: postprocess; Esc: close/exit.\n"
+        << "Random seed unless --seed is supplied; retry keeps the seed. Game save/load and death "
+           "inheritance are not "
+           "implemented.\n"
+        << "Performance: console summary every 0.5 seconds; per-frame CSV and mesh events in Diagnostics.\n"
+        << "World seed: " << world.Seed() << " (replay with --seed " << world.Seed() << ").\n";
     glutDisplayFunc(Display);
     glutReshapeFunc(Resize);
     glutKeyboardFunc(KeyDown);

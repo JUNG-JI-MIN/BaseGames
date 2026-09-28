@@ -6,23 +6,28 @@
 
 void World::DrawRange(Renderer& r, const ActorTransform& transform, float radius, Color color) const
 {
-    radius *= transform.scale;
-    const float inner = (std::max)(0.f, radius - .035f * transform.scale);
-    for (int segment = 0; segment < 64; ++segment)
-    {
-        const double a = segment * 6.283185307 / 64;
-        const double b = (segment + 1) * 6.283185307 / 64;
-        r.Quad(
-            Project(
-                transform.x + std::cos(a) * radius, transform.y + std::sin(a) * radius, transform.height, r),
-            Project(
-                transform.x + std::cos(b) * radius, transform.y + std::sin(b) * radius, transform.height, r),
-            Project(
-                transform.x + std::cos(b) * inner, transform.y + std::sin(b) * inner, transform.height, r),
-            Project(
-                transform.x + std::cos(a) * inner, transform.y + std::sin(a) * inner, transform.height, r),
-            color);
-    }
+    std::ostringstream key;
+    key << "range64/v1/" << std::hexfloat << radius;
+    r.DrawCachedMesh(
+        key.str(),
+        Project(transform.x, transform.y, transform.height, r),
+        m_Zoom * transform.scale,
+        [&]()
+        {
+            const float inner = (std::max)(0.f, radius - .035f);
+            auto local = [](double angle, float distance) -> Point2
+            {
+                const double x = std::cos(angle) * distance, y = std::sin(angle) * distance;
+                return {static_cast<float>((x - y) * 32), static_cast<float>((x + y) * 16)};
+            };
+            for (int segment = 0; segment < 64; ++segment)
+            {
+                const double a = segment * 6.283185307 / 64;
+                const double b = (segment + 1) * 6.283185307 / 64;
+                r.Quad(local(a, radius), local(b, radius), local(b, inner), local(a, inner), {1, 1, 1, 1});
+            }
+        },
+        color);
 }
 
 void World::DrawDanger(Renderer& r, const DangerZone& zone, const ActorTransform& transform) const

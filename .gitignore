@@ -15,4 +15,7 @@
 *.VC.db
 *.VC.VC.opendb
 *.exe.recipe
+Cache/
+Diagnostics/
+__pycache__/
 

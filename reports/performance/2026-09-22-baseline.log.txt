@@ -1,0 +1,8 @@
+Source: user-provided console capture, before renderer batching changes.
+Date received: 2026-09-22
+Seed, viewport, zoom, HDR state, build configuration, CPU and GPU: not supplied.
+This is an observed baseline, not a controlled benchmark or a post-change measurement.
+
+[Performance] FPS=59.9 | Frame=16.7 ms | DrawCalls/frame: last=172 avg=172.0 min=172 max=172 | samples=31
+[Performance] FPS=61.2 | Frame=16.3 ms | DrawCalls/frame: last=172 avg=172.0 min=172 max=172 | samples=31
+[Performance] FPS=59.9 | Frame=16.7 ms | DrawCalls/frame: last=172 avg=172.0 min=172 max=172 | samples=30
