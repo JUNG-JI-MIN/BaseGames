@@ -21,15 +21,20 @@ but WITHOUT ANY WARRANTY.
 #include "Dependencies/freeglut.h"
 #include "Renderer.h"
 #include "World.h"
+#include "MonitorClient.h"
 
 namespace
 {
 Renderer* renderer = nullptr;
 World world;
+MonitorClient monitor;
+std::string monitorWorldId;
 bool keys[256] = {};
 bool arrows[256] = {};
 using Clock = std::chrono::steady_clock;
 Clock::time_point lastTick;
+Clock::time_point nextMonitorSnapshot;
+std::uint64_t monitorSequence = 0;
 float worldTime = 0;
 double pendingUpdateMs = 0;
 
@@ -78,7 +83,7 @@ void UpdateFrameStatistics(double cpuMs, double swapMs)
     std::ostringstream title;
     title.precision(1);
     title << std::fixed << "BaseGames (" << fps << " FPS / " << frameMilliseconds << " ms)"
-          << " | E: interact | 1-3: choose | J: journal | WASD: move | Wheel: zoom"
+          << " | E: interact | 1-5: choose | N: society | K/F: PK | V: work | WASD: move"
           << " | " << world.PlayerX() << ", " << world.PlayerY() << " | chunks " << world.LoadedChunks()
           << " | zoom " << world.Zoom() << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
           << " | exposure " << renderer->Exposure();
@@ -114,6 +119,7 @@ void UpdateFrameStatistics(double cpuMs, double swapMs)
 
 void Close()
 {
+    monitor.Stop();
     // freeglut invokes this while the window's GL context is still available.
     delete renderer;
     renderer = nullptr;
@@ -185,7 +191,12 @@ void Tick(int)
     const float y =
         static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
     const auto updateStart = Clock::now();
-    world.Update(focused ? dt : 0.f, x, y, renderer->Width(), renderer->Height());
+    world.Update(dt, x, y, renderer->Width(), renderer->Height());
+    if (monitor.Enabled() && now >= nextMonitorSnapshot)
+    {
+        monitor.Publish(world.MonitorSnapshot(monitorWorldId, monitor.SessionId(), ++monitorSequence));
+        nextMonitorSnapshot = now + std::chrono::seconds(1);
+    }
     pendingUpdateMs += std::chrono::duration<double, std::milli>(Clock::now() - updateStart).count();
     worldTime += dt;
     glutPostRedisplay();
@@ -231,7 +242,27 @@ void KeyDown(unsigned char key, int, int)
         {
             world.ToggleJournal();
         }
-        if (key >= '1' && key <= '3')
+        if (key == 'k')
+        {
+            world.TogglePK();
+        }
+        if (key == 'f')
+        {
+            world.AttackNpc();
+        }
+        if (key == '\t')
+        {
+            world.CycleNpc();
+        }
+        if (key == 'n')
+        {
+            world.ToggleSociety();
+        }
+        if (key == 'v')
+        {
+            world.WorkNearby();
+        }
+        if (key >= '1' && key <= '5')
         {
             world.Choose(key - '0');
         }
@@ -280,11 +311,62 @@ void Wheel(int, int direction, int, int)
 
 int main(int argc, char** argv)
 {
+    unsigned short monitorPort = 8765;
+    bool monitorEnabled = true;
     // Strip our option before freeglut sees it. Seed replay makes cache and performance comparisons
     // repeatable.
     int remaining = 1;
     for (int i = 1; i < argc; ++i)
     {
+        const std::string option = argv[i];
+        if (option == "--no-monitor")
+        {
+            monitorEnabled = false;
+            continue;
+        }
+        if (option == "--world-id" || option == "--monitor-port")
+        {
+            if (++i >= argc)
+            {
+                std::cerr << option << " requires a value.\n";
+                return 1;
+            }
+            const std::string value = argv[i];
+            if (option == "--world-id")
+            {
+                if (value.empty() || value.size() > 64 ||
+                    value.find_first_not_of(
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") !=
+                        std::string::npos)
+                {
+                    std::cerr << "--world-id: use 1-64 letters, digits, dots, dashes or underscores.\n";
+                    return 1;
+                }
+                monitorWorldId = value;
+            }
+            else
+            {
+                try
+                {
+                    if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
+                    {
+                        throw std::invalid_argument("port");
+                    }
+                    const unsigned long parsed = std::stoul(value);
+                    if (parsed < 1 || parsed > 65535)
+                    {
+                        throw std::invalid_argument("port");
+                    }
+                    monitorPort = static_cast<unsigned short>(parsed);
+                }
+                catch (const std::exception&)
+                {
+                    std::cerr << "--monitor-port must be 1-65535.\n";
+                    return 1;
+                }
+            }
+            continue;
+        }
         if (std::string(argv[i]) == "--seed")
         {
             if (++i >= argc)
@@ -319,7 +401,7 @@ int main(int argc, char** argv)
     glutInitContextProfile(GLUT_CORE_PROFILE);
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
     glutInitWindowSize(1280, 800);
-    const int window = glutCreateWindow("BaseGames | Rendering prototype");
+    const int window = glutCreateWindow("BaseGames | Living World Prototype");
     if (window <= 0)
     {
         return 1;
@@ -342,17 +424,29 @@ int main(int argc, char** argv)
         return 1;
     }
     world.Update(0, 0, 0, renderer->Width(), renderer->Height());
+    if (monitorEnabled)
+    {
+        if (monitorWorldId.empty())
+        {
+            monitorWorldId = "world-" + std::to_string(world.Seed());
+        }
+        monitor.Start(monitorWorldId, monitorPort);
+    }
     PerformanceLog::Get().Event("world",
                                 "seed=" + std::to_string(world.Seed()) +
                                     " timer_ms=16 viewport=" + std::to_string(renderer->Width()) + "x" +
                                     std::to_string(renderer->Height()));
     std::cout
-        << "BaseGames - Level 1: Ashen Frontier\n"
+        << "BaseGames - Living World Prototype\n"
         << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
-        << "R: retry after defeat or victory, otherwise reset zoom; H: postprocess; Esc: close/exit.\n"
-        << "Random seed unless --seed is supplied; retry keeps the seed. Game save/load and death "
-           "inheritance are not "
-           "implemented.\n"
+        << "Tab: select NPC; 1-5: dialogue/trade; N: society inspector; K: toggle PK; F: attack NPC.\n"
+        << "V: work at field/hunting ground/ruins, otherwise eat food. R: new life after death / reset "
+           "zoom.\n"
+        << "Death creates an independent NPC with your name and history. The world continues across lives.\n"
+        << "H: postprocess; Esc: close panel/exit. NPC simulation continues during panels and loss of "
+           "focus.\n"
+        << "Session only: quitting loses society state. --seed replays terrain, not saved characters.\n"
+        << "NPC decisions, paths, economy and inheritance are logged as society/* events in Diagnostics.\n"
         << "Performance: console summary every 0.5 seconds; per-frame CSV and mesh events in Diagnostics.\n"
         << "World seed: " << world.Seed() << " (replay with --seed " << world.Seed() << ").\n";
     glutDisplayFunc(Display);
@@ -367,5 +461,6 @@ int main(int argc, char** argv)
     lastTick = Clock::now();
     glutTimerFunc(16, Tick, 0);
     glutMainLoop();
+    monitor.Stop();
     return 0;
 }

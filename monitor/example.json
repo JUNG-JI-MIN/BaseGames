@@ -1,0 +1,58 @@
+{
+    "schema_version": 1,
+    "type": "world.snapshot",
+    "world_id": "sample-world",
+    "session_id": "manual-sample",
+    "sequence": 1,
+    "sent_at_ms": 0,
+    "world": {
+        "seed": "20261012",
+        "simulation_seconds": 120,
+        "loaded_chunks": 49,
+        "monster_scope": "loaded_near_player"
+    },
+    "player": {
+        "id": "1", "name": "카일", "x": 4.5, "y": 3.5,
+        "health": 80, "max_health": 100, "alive": true, "gold": 24
+    },
+    "villages": [
+        {
+            "id": "0", "name": "잔등 마을", "x": 4.5, "y": 3.5,
+            "food": 30, "goods": 4, "treasury": 200, "alerts": 1, "food_price": 2
+        }
+    ],
+    "npcs": [
+        {
+            "id": "100", "name": "에다", "home_village_id": "0", "profession": "농부", "goal": "경작",
+            "x": 9.5, "y": 8.5, "health": 76, "max_health": 80,
+            "alive": true, "inherited": false, "retired": false, "essential": true,
+            "gold": 20, "food": 5, "goods": 0, "wood": 0, "stone": 0, "morality": 10,
+            "hunger": 15, "fatigue": 25, "strength": 6, "intelligence": 5, "agility": 5.5,
+            "insight": 1, "emotion": "오늘의 양식을 마련한 안도",
+            "target_id": "", "promise_target_id": "", "recovery_seconds": 0,
+            "memory_count": 3, "life_event_count": 0, "relationship_count": 1,
+            "learning": [1, 1, 1],
+            "personality": { "aggression": 0.3, "empathy": 0.8, "greed": 0.4, "caution": 0.5, "loyalty": 0.5, "curiosity": 0.5 }
+        },
+        {
+            "id": "112", "name": "카일", "home_village_id": "0", "profession": "사냥꾼", "goal": "휴식·치료",
+            "x": 4.5, "y": 4.5, "health": 35, "max_health": 100,
+            "alive": true, "inherited": true, "retired": false, "essential": false,
+            "gold": 17, "food": 1, "goods": 2, "wood": 0, "stone": 0, "morality": -5,
+            "hunger": 35, "fatigue": 60, "strength": 15, "intelligence": 5, "agility": 6,
+            "insight": 0, "emotion": "다시 살아갈 여유",
+            "target_id": "", "promise_target_id": "100", "recovery_seconds": 0,
+            "memory_count": 4, "life_event_count": 12, "relationship_count": 2,
+            "learning": [1.2, 0.8, 1.1],
+            "personality": { "aggression": 0.4, "empathy": 0.5, "greed": 0.5, "caution": 0.6, "loyalty": 0.5, "curiosity": 0.5 }
+        }
+    ],
+    "monsters": [
+        { "id": "1", "x": 12.5, "y": 11.5, "health": 30, "max_health": 30, "alive": true, "boss": false },
+        { "id": "2", "x": 18.5, "y": 3.5, "health": 240, "max_health": 300, "alive": true, "boss": true }
+    ],
+    "resources": [
+        { "id": "0", "name": "공동 밭", "kind": 0, "x": 9.5, "y": 8.5, "stock": 12, "capacity": 18 }
+    ],
+    "news": ["[예제 데이터] 에다가 공동 밭에서 식량을 얻었다.", "[예제 데이터] 카일이라는 이름의 새로운 NPC가 마을에서 태어났다."]
+}

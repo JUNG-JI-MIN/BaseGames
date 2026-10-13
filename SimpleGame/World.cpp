@@ -42,6 +42,42 @@ World::Tile World::Generate(Coord x, Coord y) const
     Tile tile = {
         lx == 3 || lx == 4 || ly == 3 || ly == 4, static_cast<float>(hash % 100) / 100.f, Prop::None};
 
+    // Keep the existing chunk scale, but reserve connected, walkable settlement/work footprints.
+    if (m_SocietyReady)
+    {
+        for (const auto& site : m_Sites)
+        {
+            if (std::abs(x + .5 - site.x) <= 2 && std::abs(y + .5 - site.y) <= 2)
+            {
+                tile.road = site.kind != 0;
+                return tile;
+            }
+        }
+        for (const auto& town : m_Towns)
+        {
+            const Coord tx = static_cast<Coord>(std::floor(town.x));
+            const Coord ty = static_cast<Coord>(std::floor(town.y));
+            if (std::abs(x - tx) <= 6 && std::abs(y - ty) <= 6)
+            {
+                tile.road = std::abs(x - tx) <= 2 || std::abs(y - ty) <= 2;
+                if (std::abs(x - tx) == 4 && std::abs(y - ty) == 4)
+                {
+                    tile.prop = Prop::House;
+                }
+                if (x == tx - 1 && y == ty)
+                {
+                    tile.prop = Prop::Fire;
+                }
+                return tile;
+            }
+        }
+        if (x >= -29 && x <= 24 && (y == 3 || y == 4))
+        {
+            tile.road = true;
+            return tile;
+        }
+    }
+
     // A guaranteed clearing for the boss, joined to the global road network.
     if (x >= 14 && x <= 23 && y >= -1 && y <= 8)
     {
@@ -65,7 +101,7 @@ World::Tile World::Generate(Coord x, Coord y) const
 
     if (settlement && lx == 3 && ly == 5)
     {
-        tile.prop = Prop::Villager;
+        tile.prop = Prop::None; // Inhabitants are persistent society actors, not static props.
     }
 
     // Keep guaranteed tutorial resources and a camp, while surrounding chunks vary by seed.
@@ -122,18 +158,19 @@ void World::ChangeZoom(float factor)
 
 void World::ResetView()
 {
-    if (m_Defeated || m_LevelCleared)
+    if (m_Defeated)
     {
-        RestartLevel();
+        NewLife();
     }
     m_Zoom = 1.f;
 }
 
 void World::Update(float seconds, float screenX, float screenY, int width, int height)
 {
+    InitializeSociety();
     const float realSeconds = seconds;
-    // Menus pause the complete simulation, not just player movement.
-    if (m_PanelOpen || m_JournalOpen || m_Defeated)
+    // Conversation and inspectors stop input, never the society simulation.
+    if (m_Defeated)
     {
         seconds = 0;
         screenX = screenY = 0;
@@ -141,7 +178,7 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
     m_Player.livedSeconds += seconds;
     m_NoticeSeconds = (std::max)(0.f, m_NoticeSeconds - seconds);
     m_ActionCooldown = (std::max)(0.f, m_ActionCooldown - realSeconds);
-    if (m_PanelOpen || m_JournalOpen)
+    if (m_PanelOpen || m_JournalOpen || m_TalkingNpc || m_SocietyPanel)
     {
         screenX = screenY = 0;
     }
@@ -176,6 +213,9 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
     }
     m_Player.Clamp();
     UpdateCombat(seconds);
+    UpdateSociety(realSeconds);
+    // Do not grow the NPC vector while NPC combat is iterating over it.
+    CreateHeir();
     m_CameraX = m_PlayerX;
     m_CameraY = m_PlayerY;
     const Coord cx = ChunkAt(m_CameraX), cy = ChunkAt(m_CameraY);

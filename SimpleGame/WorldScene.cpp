@@ -22,8 +22,9 @@ void World::DrawTerrain(Renderer& r,
                         const Key& key,
                         const ActorTransform& transform) const
 {
-    const std::string mesh = "terrain/v1/" + std::to_string(m_WorldSeed) + "/" + std::to_string(key.first) +
-                             "/" + std::to_string(key.second) + (m_Grid ? "/grid" : "/plain");
+    const std::string mesh = "terrain/society-v1/" + std::to_string(m_WorldSeed) + "/" +
+                             std::to_string(key.first) + "/" + std::to_string(key.second) +
+                             (m_Grid ? "/grid" : "/plain");
     r.DrawCachedMesh(
         mesh,
         Project(transform.x, transform.y, transform.height, r),
@@ -286,13 +287,6 @@ void World::SyncScene(Renderer& renderer)
                {
                    DrawUI(r);
                });
-    PlaceActor("ui/combat",
-               "ui",
-               ActorLayer::UI,
-               {},
-               [this](Renderer& r, const ActorTransform&, float)
-               {
-                   DrawCombatUI(r);
-               });
+    SyncSocietyScene(renderer);
     m_Scene.EndSync();
 }

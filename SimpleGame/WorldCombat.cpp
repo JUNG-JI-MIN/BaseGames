@@ -9,7 +9,7 @@ World::World()
 {
     m_WorldSeed =
         static_cast<std::uint64_t>(std::chrono::high_resolution_clock::now().time_since_epoch().count());
-    m_Notice = L"레벨 1 · 잿빛 변경. 이동하며 적을 사거리 안에 두세요. 공격과 아이템 습득은 자동입니다.";
+    m_Notice = L"잔등 마을 · 살아 있는 변경. 주민들과 함께 새로운 삶을 시작합니다.";
     m_NoticeSeconds = 12;
 }
 
@@ -23,7 +23,19 @@ void World::SetSeed(std::uint64_t seed)
 void World::RestartLevel()
 {
     m_Scene.Clear();
-    // Tutorial retry, not the final death/inheritance mechanic. Keep the seed reproducible.
+    // Explicit new world initialization only. A player's next life never calls this.
+    m_Npcs.clear();
+    m_Sites.clear();
+    m_PlayerRelations.clear();
+    m_SocietyNews.clear();
+    m_SocietyReady = m_PK = m_SocietyPanel = m_HeirPending = false;
+    m_TalkingNpc = m_SelectedNpc = 0;
+    m_SocietyTime = 0;
+    m_SocietyCpuMs = 0;
+    m_SocietyFineSteps = m_SocietyCoarseSteps = 0;
+    m_SocietyLogIn = m_PlayerAttackIn = 0;
+    m_PlayerPersonId = m_LifeNumber = 1;
+    m_NextPersonId = 100;
     m_Player = PlayerState{};
     m_PlayerX = m_CameraX = 4.5;
     m_PlayerY = m_CameraY = 3.5;
@@ -109,7 +121,7 @@ void World::RebuildPaths()
 
 void World::SpawnEnemy()
 {
-    if (m_Enemies.size() >= 10 || m_BossSpawned || m_LevelCleared)
+    if (m_Enemies.size() >= 10 || TownAt(m_PlayerX, m_PlayerY) >= 0)
     {
         return;
     }
@@ -127,6 +139,10 @@ void World::SpawnEnemy()
         }
 
         const double x = tx + .5, y = ty + .5;
+        if (TownAt(x, y) >= 0)
+        {
+            continue;
+        }
         const bool occupied = std::any_of(m_Enemies.begin(),
                                           m_Enemies.end(),
                                           [&](const Enemy& enemy)
@@ -182,7 +198,7 @@ void World::AddExperience(int amount)
 
 void World::HurtPlayer(float damage)
 {
-    if (m_Invulnerability > 0 || m_Defeated || m_LevelCleared)
+    if (m_Invulnerability > 0 || m_Defeated)
     {
         return;
     }
@@ -194,16 +210,17 @@ void World::HurtPlayer(float damage)
     if (m_Player.health <= 0)
     {
         m_Defeated = true;
+        m_HeirPending = true;
+        m_TalkingNpc = 0;
         m_PanelOpen = m_JournalOpen = false;
         Record(Key(static_cast<Coord>(std::floor(m_PlayerX)), static_cast<Coord>(std::floor(m_PlayerY))),
-               L"변경에서 쓰러졌다. 이번 튜토리얼은 전투불능으로 종료된다. R로 같은 지형에 다시 도전할 수 "
-               L"있다.");
+               L"삶이 끝났다. 이름과 기억, 감정, 성장과 미해결 약속이 새로운 NPC에게 남는다.");
     }
 }
 
 void World::UpdateCombat(float seconds)
 {
-    if (seconds <= 0 || m_Defeated || m_PanelOpen || m_JournalOpen)
+    if (seconds <= 0 || m_Defeated)
     {
         return;
     }
@@ -396,6 +413,8 @@ void World::UpdateCombat(float seconds)
         else
         {
             ++m_Kills;
+            ++m_Player.hunts;
+            m_Player.growth[0].Add(.3f);
             // Guaranteed cadence teaches all three drops; randomness cannot block progression.
             m_Drops.push_back({enemy.x, enemy.y, DropKind::Crystal, 8});
             if (m_Kills % 3 == 0)
@@ -412,7 +431,7 @@ void World::UpdateCombat(float seconds)
                                    m_Enemies.end(),
                                    [&](const Enemy& enemy)
                                    {
-                                       return enemy.health <= 0 || m_LevelCleared ||
+                                       return enemy.health <= 0 ||
                                               (!enemy.boss &&
                                                std::hypot(enemy.x - m_PlayerX, enemy.y - m_PlayerY) > 22);
                                    }),

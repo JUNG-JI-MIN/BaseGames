@@ -75,12 +75,31 @@ void World::Interact()
     {
         return;
     }
+    if (m_TalkingNpc)
+    {
+        m_TalkingNpc = 0;
+        return;
+    }
+    const SocietyNpc* selected = Npc(m_SelectedNpc);
+    const int nearby = selected && selected->alive &&
+                               std::hypot(selected->x - m_PlayerX, selected->y - m_PlayerY) < 2.2 &&
+                               ClearShot(m_PlayerX, m_PlayerY, selected->x, selected->y)
+                           ? selected->id
+                           : NearestNpc(2.2);
+    if (nearby)
+    {
+        m_SelectedNpc = m_TalkingNpc = nearby;
+        Npc(nearby)->conversation = 8;
+        m_PanelOpen = m_JournalOpen = m_SocietyPanel = false;
+        return;
+    }
     if (m_PanelOpen)
     {
         m_PanelOpen = false;
         return;
     }
     m_JournalOpen = false;
+    m_SocietyPanel = false;
     m_Interaction = FindTarget();
     m_PanelOpen = m_Interaction.prop != Prop::None;
     if (!m_PanelOpen)
@@ -92,19 +111,27 @@ void World::Interact()
 
 void World::ToggleJournal()
 {
+    m_TalkingNpc = 0;
+    m_SocietyPanel = false;
     m_JournalOpen = !m_JournalOpen;
     m_PanelOpen = false;
 }
 
 bool World::ClosePanel()
 {
-    const bool wasOpen = m_PanelOpen || m_JournalOpen;
-    m_PanelOpen = m_JournalOpen = false;
+    const bool wasOpen = m_PanelOpen || m_JournalOpen || m_TalkingNpc || m_SocietyPanel;
+    m_PanelOpen = m_JournalOpen = m_SocietyPanel = false;
+    m_TalkingNpc = 0;
     return wasOpen;
 }
 
 void World::Choose(int choice)
 {
+    if (m_TalkingNpc)
+    {
+        ChooseNpc(choice);
+        return;
+    }
     if (!m_PanelOpen || choice < 1 || choice > 3)
     {
         return;
@@ -183,6 +210,7 @@ void World::Choose(int choice)
                     return;
                 }
                 state.studied = true;
+                ++m_Player.studies;
                 m_Player.growth[1].Add(3);
                 m_Player.emotion = L"풀리지 않는 의문";
                 message = L"돌에 새겨진 두 인물 중 하나는 얼굴이 없다. 이 문양을 기억한다. 지능 경험 +3.";
@@ -223,6 +251,7 @@ void World::Choose(int choice)
                     return;
                 }
                 --m_Player.wood;
+                ++m_Player.gifts;
                 state.helped = true;
                 m_Player.hope += 8;
                 m_Player.morality += 3;
@@ -254,6 +283,7 @@ void World::Choose(int choice)
                 m_Player.wood -= 2;
                 --m_Player.stone;
                 state.repaired = true;
+                ++m_Player.gifts;
                 m_Player.morality += 8;
                 m_Player.hope += 12;
                 m_Player.growth[0].Add(4);
@@ -278,6 +308,11 @@ void World::Choose(int choice)
                     return;
                 }
                 state.robbed = true;
+                ++m_Player.raids;
+                if (m_Player.health < 25 && m_Player.food == 0)
+                {
+                    ++m_Player.desperateThefts;
+                }
                 ++m_Player.wood;
                 ++m_Player.stone;
                 m_Player.health -= 5;
@@ -368,6 +403,11 @@ void World::Choose(int choice)
 
 void World::DrawUI(Renderer& r) const
 {
+    if (!m_PanelOpen)
+    {
+        DrawSocietyUI(r);
+        return;
+    }
     // Uniform logical canvas: panels scale together and remain inside the window.
     const float scale = (std::min)(r.Width() / 1100.f, r.Height() / 740.f);
     const float width = r.Width() / scale, height = r.Height() / scale;
@@ -541,7 +581,8 @@ void World::DrawUI(Renderer& r) const
             text(
                 x + 20, y + 119 + i * 35.f, options[i], i == 2 ? Color{.84f, .56f, .46f, 1} : paper, 16, 680);
         }
-        text(x + 20, y + 248, L"숫자 키로 선택  ·  E / Esc 닫기  ·  전투와 이동이 일시정지됩니다", muted, 14);
+        text(
+            x + 20, y + 248, L"숫자 키로 선택  ·  E / Esc 닫기  ·  세상과 전투는 계속 진행됩니다", muted, 14);
     }
     if (m_JournalOpen)
     {
@@ -589,7 +630,7 @@ void World::DrawUI(Renderer& r) const
         }
         text(x + 20,
              y + 411,
-             L"J / Esc 닫기  ·  전투 일시정지 중입니다. 성장률은 실제 진행 시간 기준입니다.",
+             L"J / Esc 닫기  ·  세상과 전투는 계속 진행됩니다. 성장률은 실제 진행 시간 기준입니다.",
              muted,
              14);
     }

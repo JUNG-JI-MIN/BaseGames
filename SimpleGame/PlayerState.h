@@ -34,6 +34,11 @@ struct LifeEvent
 
 struct PlayerState
 {
+    std::wstring name = L"카일";
+    int gold = 24, food = 3, goods = 0;
+    int hunts = 0, trades = 0, gifts = 0, raids = 0, studies = 0;
+    int desperateThefts = 0;
+    int promiseTarget = 0;
     float health = 100, stamina = 100, hope = 35;
     int combatLevel = 1;
     int combatExperience = 0;

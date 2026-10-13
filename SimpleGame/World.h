@@ -7,16 +7,24 @@
 #include "Renderer.h"
 #include "PlayerState.h"
 #include "Scene_graph.h"
+#include "Society.h"
 
-// Generated terrain is deterministic. Persistence and NPC simulation come later.
+// Deterministic terrain and session-local society simulation share one persistent world across lives.
 class World
 {
 public:
     World();
+    std::string
+    MonitorSnapshot(const std::string& worldId, const std::string& sessionId, std::uint64_t sequence) const;
     void Update(float seconds, float screenX, float screenY, int width, int height);
     void Draw(Renderer& renderer, float time);
     void ChangeZoom(float factor);
     void ResetView();
+    void TogglePK();
+    void AttackNpc();
+    void CycleNpc();
+    void ToggleSociety();
+    void WorkNearby();
     void SetSeed(std::uint64_t seed);
 
     std::uint64_t Seed() const
@@ -55,6 +63,47 @@ public:
     }
 
 private:
+    void InitializeSociety();
+    void UpdateSociety(float seconds);
+    void StepNpc(SocietyNpc& npc, float seconds);
+    void DecideNpc(SocietyNpc& npc);
+    std::pair<double, double> NpcRestPosition(const SocietyNpc& npc) const;
+    bool MoveNpc(SocietyNpc& npc, float seconds);
+    void Remember(SocietyNpc& npc, NpcMemory memory);
+    void Crime(int offender, SocietyNpc& victim);
+    void NpcDied(SocietyNpc& npc, int killer);
+    void CreateHeir();
+    void NewLife();
+    void SocietyEvent(const std::string& kind,
+                      int actor,
+                      int target,
+                      const std::wstring& text,
+                      double x,
+                      double y,
+                      bool publicNews = false);
+    SocietyNpc* Npc(int id);
+    const SocietyNpc* Npc(int id) const;
+    int NearestNpc(double range) const;
+    int TownAt(double x, double y) const;
+    void ChooseNpc(int choice);
+    void DrawSocietyUI(Renderer& renderer) const;
+    void SyncSocietyScene(Renderer& renderer);
+    void DrawNpc(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
+    static const wchar_t* JobName(Profession job);
+    static const wchar_t* GoalName(NpcGoal goal);
+    std::vector<SocietyNpc> m_Npcs;
+    std::array<Settlement, 2> m_Towns;
+    std::vector<ResourceSite> m_Sites;
+    std::deque<std::wstring> m_SocietyNews;
+    std::map<int, NpcRelationship> m_PlayerRelations;
+    double m_SocietyTime = 0;
+    float m_SocietyLogIn = 0;
+    double m_SocietyCpuMs = 0;
+    int m_SocietyFineSteps = 0, m_SocietyCoarseSteps = 0;
+    bool m_SocietyReady = false, m_PK = false, m_SocietyPanel = false, m_HeirPending = false;
+    int m_SelectedNpc = 0, m_TalkingNpc = 0, m_PlayerPersonId = 1, m_NextPersonId = 100;
+    int m_LifeNumber = 1;
+    float m_PlayerAttackIn = 0;
     static const int ChunkSize = 8;
     enum class Prop
     {
