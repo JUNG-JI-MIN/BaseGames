@@ -37,6 +37,115 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(self.ingest(), 409)
         self.assertFalse(self.store.snapshot()["worlds"][0]["active"])
 
+    def add_farm(self):
+        npc = self.message["npcs"][0]
+        npc["farm_id"] = "field-a"
+        self.message["farms"] = [{
+            "id": "field-a", "name": "에다의 밭", "owner_id": npc["id"],
+            "home_village_id": npc["home_village_id"], "x": 11.5, "y": 11.5,
+            "chunk_x": 1, "chunk_y": 1, "phase": "수확 가능", "phase_code": 4,
+            "growth": 1, "care": .7, "stored_food": 9, "capacity": 36, "harvests": 2,
+        }]
+
+    def test_farm_stock_is_separate_from_market_and_gold(self):
+        baseline = server.summarize(self.message)
+        self.add_farm()
+        self.assertEqual(self.ingest(), 202)
+        summary = self.store.snapshot()["worlds"][0]["summary"]
+        self.assertEqual(summary["gold"], baseline["gold"])
+        village = summary["villages"][0]
+        self.assertEqual(village["food"], baseline["villages"][0]["food"])
+        self.assertEqual((village["farms"], village["ripe_farms"], village["farm_food"]), (1, 1, 9))
+
+    def test_farm_rejects_invalid_ownership_and_stock(self):
+        self.add_farm()
+        for key, value in (("owner_id", "missing"), ("home_village_id", "missing"),
+                           ("stored_food", 37), ("stored_food", -1), ("growth", 1.01),
+                           ("phase_code", 5), ("chunk_x", 1.5)):
+            with self.subTest(field=key, value=value):
+                message = copy.deepcopy(self.message)
+                message["farms"][0][key] = value
+                with self.assertRaises(ValueError):
+                    server.validate(message)
+
+    def test_dangling_npc_farm_reference_is_rejected(self):
+        self.message["npcs"][0]["farm_id"] = "missing"
+        with self.assertRaises(ValueError):
+            server.validate(self.message)
+
+    def test_new_goals_and_old_snapshot_are_supported(self):
+        server.validate(copy.deepcopy(self.message))
+        for goal in range(10, 17):
+            message = copy.deepcopy(self.message)
+            message["npcs"][0]["goal_code"] = goal
+            server.validate(message)
+        self.message["npcs"][0]["goal_code"] = 17
+        with self.assertRaises(ValueError):
+            server.validate(self.message)
+
+    def test_house_and_leader_references(self):
+        person = self.message["npcs"][0]
+        person["house_id"] = "home-a"
+        self.message["villages"][0]["leader_id"] = person["id"]
+        self.message["houses"] = [{
+            "id": "home-a", "home_village_id": "0", "owner_id": person["id"],
+            "reserved_for_id": "", "x": 8.5, "y": 8.5,
+        }]
+        server.validate(copy.deepcopy(self.message))
+        self.message["houses"][0]["owner_id"] = self.message["npcs"][1]["id"]
+        with self.assertRaises(ValueError):
+            server.validate(self.message)
+
+    def test_expanded_village_presence_and_mail_escrow(self):
+        self.message["villages"][0]["radius"] = 16
+        self.message["npcs"][0]["x"] = 18.5
+        destination = copy.deepcopy(self.message["villages"][0])
+        destination.update(id="1", name="이웃", x=100, treasury=0)
+        self.message["villages"].append(destination)
+        self.message["letters"] = [{
+            "id": "letter-a", "origin_village_id": "0", "destination_village_id": "1",
+            "carrier_id": "", "subject_id": "", "kind": 0, "fee": 2, "delivered": False,
+            "created_seconds": 0, "expires_seconds": 600, "x": 4.5, "y": 3.5,
+        }]
+        self.message["villages"][0]["treasury"] -= 2
+        self.assertEqual(self.ingest(), 202)
+        summary = self.store.snapshot()["worlds"][0]["summary"]
+        self.assertEqual(summary["gold"], 261)
+        self.assertEqual(summary["villages"][0]["present_npcs"], 2)
+
+    def test_abandoned_farm_preserves_stock(self):
+        self.add_farm()
+        self.message["farms"][0]["owner_id"] = ""
+        self.message["npcs"][0]["farm_id"] = ""
+        self.assertEqual(self.ingest(), 202)
+        self.assertEqual(self.store.snapshot()["worlds"][0]["summary"]["villages"][0]["farm_food"], 9)
+
+    def test_optional_house_geometry_and_street_runs(self):
+        person = self.message["npcs"][0]
+        person["house_id"] = "home-a"
+        self.message["houses"] = [{
+            "id": "home-a", "home_village_id": "0", "owner_id": person["id"],
+            "reserved_for_id": "", "x": 8, "y": 8.5, "width": 2, "depth": 1,
+            "facing": 1, "style": 4, "shared_walls": 1, "door_x": 8.5, "door_y": 9.5,
+        }]
+        self.message["village_paths"] = [{
+            "home_village_id": "0", "x1": 7.5, "y1": 9.5, "x2": 12.5, "y2": 9.5, "width": 1,
+        }]
+        self.assertEqual(self.ingest(), 202)
+        for field, value in (("width", 0), ("depth", True), ("facing", 4),
+                             ("style", 6), ("shared_walls", 16), ("door_x", float("nan"))):
+            with self.subTest(field=field):
+                invalid = copy.deepcopy(self.message)
+                invalid["houses"][0][field] = value
+                with self.assertRaises(ValueError):
+                    server.validate(invalid)
+        for field, value in (("home_village_id", "missing"), ("x2", 1000), ("y2", 10.5)):
+            with self.subTest(path=field):
+                invalid = copy.deepcopy(self.message)
+                invalid["village_paths"][0][field] = value
+                with self.assertRaises(ValueError):
+                    server.validate(invalid)
+
     def test_snapshot_replaces_removed_entities(self):
         self.ingest()
         self.message["sequence"] = 2

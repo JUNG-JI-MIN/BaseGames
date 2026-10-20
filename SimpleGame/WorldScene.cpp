@@ -22,9 +22,9 @@ void World::DrawTerrain(Renderer& r,
                         const Key& key,
                         const ActorTransform& transform) const
 {
-    const std::string mesh = "terrain/society-v1/" + std::to_string(m_WorldSeed) + "/" +
-                             std::to_string(key.first) + "/" + std::to_string(key.second) +
-                             (m_Grid ? "/grid" : "/plain");
+    const std::string mesh = "terrain/organic-villages-v4/" + std::to_string(m_WorldSeed) + "/" +
+                             std::to_string(key.first) + "/" + std::to_string(key.second) + "/" +
+                             FarmTerrainKey(key) + (m_Grid ? "/grid" : "/plain");
     r.DrawCachedMesh(
         mesh,
         Project(transform.x, transform.y, transform.height, r),
@@ -121,27 +121,72 @@ void World::SyncScene(Renderer& renderer)
                 {
                     continue;
                 }
+                const Key address(key.first * ChunkSize + lx, key.second * ChunkSize + ly);
+                const auto dwelling = m_HouseTiles.find(address);
+                const int houseIndex = dwelling == m_HouseTiles.end() ? -1 : dwelling->second;
+                if (houseIndex >= 0)
+                {
+                    const auto& house = m_Houses[houseIndex];
+                    const Key anchor(static_cast<Coord>(std::floor(house.x - house.width * .5)),
+                                     static_cast<Coord>(std::floor(house.y - house.depth * .5)));
+                    if (address != anchor)
+                    {
+                        continue;
+                    }
+                }
                 const ObjectState state =
                     StateAt(Key(key.first * ChunkSize + lx, key.second * ChunkSize + ly));
                 const bool boosted =
                     (tile.prop == Prop::House && state.repaired) || (tile.prop == Prop::Fire && state.helped);
                 const std::string prop = name + "/prop/" + std::to_string(ly * ChunkSize + lx);
-                PlaceActor(prop,
-                           name,
-                           ActorLayer::Object,
-                           {lx + .5, ly + .5, 0, 1},
-                           [this, tile, boosted](Renderer& r, const ActorTransform& world, float time)
-                           {
-                               DrawProp(r,
-                                        Project(world.x, world.y, world.height, r),
-                                        tile.prop,
-                                        tile.variation,
-                                        time,
-                                        false,
-                                        boosted ? 1.3f : 1.f,
-                                        world.scale);
-                           });
-                shadow(prop, tile.prop == Prop::House ? 29.f : (tile.prop == Prop::Tree ? 18.f : 9.f));
+                const auto* home = houseIndex >= 0 ? &m_Houses[houseIndex] : nullptr;
+                PlaceActor(
+                    prop,
+                    name,
+                    ActorLayer::Object,
+                    {home ? home->x - x : lx + .5, home ? home->y - y : ly + .5, 0, 1},
+                    [this, tile, boosted, houseIndex](Renderer& r, const ActorTransform& world, float time)
+                    {
+                        if (houseIndex >= 0)
+                        {
+                            DrawSettlementHouse(r, m_Houses[houseIndex], world, boosted);
+                            return;
+                        }
+                        DrawProp(r,
+                                 Project(world.x, world.y, world.height, r),
+                                 tile.prop,
+                                 tile.variation,
+                                 time,
+                                 false,
+                                 boosted ? 1.3f : 1.f,
+                                 world.scale);
+                    });
+                shadow(prop,
+                       home ? 15.f * (home->width + home->depth)
+                            : (tile.prop == Prop::House ? 29.f : (tile.prop == Prop::Tree ? 18.f : 9.f)));
+                if (dwelling != m_HouseTiles.end())
+                {
+                    const auto& house = m_Houses[houseIndex];
+                    if ((m_SelectedNpc != 0 && house.owner == m_SelectedNpc) ||
+                        std::hypot(house.x - m_PlayerX, house.y - m_PlayerY) < 4)
+                    {
+                        PlaceActor(
+                            prop + "/owner",
+                            prop,
+                            ActorLayer::Marker,
+                            {0, 0, 126, 1},
+                            [this, houseIndex](Renderer& r, const ActorTransform& at, float)
+                            {
+                                const auto& home = m_Houses[houseIndex];
+                                const auto* owner = Npc(home.owner);
+                                const Point2 p = Project(at.x, at.y, at.height, r);
+                                const std::wstring title = owner
+                                                               ? owner->name + L"의 집"
+                                                               : (home.reservedFor ? L"입주 예약" : L"빈집");
+                                r.Text(p.x - 45 * m_Zoom, p.y, title, {.88f, .82f, .64f, 1}, 12 * m_Zoom);
+                            });
+                    }
+                }
                 if (state.helped || state.repaired)
                 {
                     const float height = tile.prop == Prop::House ? 98.f : 48.f;

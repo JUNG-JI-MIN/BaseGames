@@ -25,6 +25,16 @@ void World::RestartLevel()
     m_Scene.Clear();
     // Explicit new world initialization only. A player's next life never calls this.
     m_Npcs.clear();
+    m_Farms.clear();
+    m_Houses.clear();
+    m_Roads.clear();
+    m_Messages.clear();
+    m_HouseTiles.clear();
+    m_VillagePaths.clear();
+    m_FarmChunks.clear();
+    m_NextMessageId = 1;
+    m_RegionAccumulator = m_PoliticsIn = 0;
+    m_DispatchIn = 30;
     m_Sites.clear();
     m_PlayerRelations.clear();
     m_SocietyNews.clear();
@@ -491,9 +501,9 @@ void World::UpdateCombat(float seconds)
     {
         Enemy boss;
         boss.id = m_NextEnemyId++;
-        boss.x = 18.5;
-        boss.y = 3.5;
-        const double positions[3][2] = {{18.5, 3.5}, {21.5, 5.5}, {15.5, .5}};
+        boss.x = 36.5;
+        boss.y = -20.5;
+        const double positions[3][2] = {{36.5, -20.5}, {39.5, -18.5}, {33.5, -23.5}};
         for (const auto& position : positions)
         {
             if (std::hypot(position[0] - m_PlayerX, position[1] - m_PlayerY) >

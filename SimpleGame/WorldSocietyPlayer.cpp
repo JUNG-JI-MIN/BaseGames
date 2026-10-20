@@ -283,6 +283,59 @@ void World::WorkNearby()
     {
         return;
     }
+    for (auto& plot : m_Farms)
+    {
+        if (std::hypot(plot.x - m_PlayerX, plot.y - m_PlayerY) >= 2.5 ||
+            !ClearShot(m_PlayerX, m_PlayerY, plot.x, plot.y))
+        {
+            continue;
+        }
+        auto* owner = Npc(plot.owner);
+        if (!owner || !owner->alive || owner->retired)
+        {
+            m_Notice = L"주인이 돌아올 때까지 밭과 수확물을 남겨 둡니다.";
+        }
+        else if (m_Player.stamina < 8)
+        {
+            m_Notice = L"밭을 도우려면 기력이 8 이상 필요합니다.";
+        }
+        else if (plot.phase == CropPhase::Tilled || plot.phase == CropPhase::Ripe || plot.care >= 1)
+        {
+            m_Notice = L"지금은 농부의 파종·수확을 기다리면 됩니다.";
+        }
+        else
+        {
+            m_Player.stamina -= 8;
+            m_ActionCooldown = 3;
+            ++m_Player.farms;
+            m_Player.growth[0].Add(1);
+            if (plot.phase == CropPhase::Planned)
+            {
+                if (++plot.buildWork >= 3)
+                {
+                    plot.phase = CropPhase::Tilled;
+                    SocietyEvent("farm_create",
+                                 m_PlayerPersonId,
+                                 owner->id,
+                                 plot.name + L"의 개간을 마쳤다.",
+                                 plot.x,
+                                 plot.y);
+                }
+            }
+            else
+            {
+                plot.care = (std::min)(1.f, plot.care + .2f);
+            }
+            owner->relations[m_PlayerPersonId].trust += 1;
+            m_Player.emotion = L"이웃의 삶을 돕는 작은 보람";
+            m_Notice = plot.name + L"에서 일을 도왔다. 수확물은 농부의 창고에 남는다.";
+            Record(Key(static_cast<Coord>(plot.x), static_cast<Coord>(plot.y)), m_Notice);
+            SocietyEvent("farm_help", m_PlayerPersonId, owner->id, m_Notice, plot.x, plot.y);
+            m_Player.Clamp();
+        }
+        m_NoticeSeconds = 5;
+        return;
+    }
     ResourceSite* closest = nullptr;
     for (auto& site : m_Sites)
     {
@@ -316,6 +369,10 @@ void World::WorkNearby()
             m_Player.emotion = L"스스로 양식을 마련한 안도";
             m_Player.food += closest->kind == 0 ? 3 : 2;
             m_Player.growth[0].Add(1);
+            if (closest->kind == 0)
+            {
+                ++m_Player.farms;
+            }
             if (closest->kind == 1)
             {
                 ++m_Player.hunts;
@@ -355,17 +412,14 @@ void World::CreateHeir()
     heir.id = m_NextPersonId++;
     heir.name = m_Player.name;
     heir.inherited = true;
-    heir.home = std::hypot(m_PlayerX - m_Towns[0].x, m_PlayerY - m_Towns[0].y) <
-                        std::hypot(m_PlayerX - m_Towns[1].x, m_PlayerY - m_Towns[1].y)
-                    ? 0
-                    : 1;
+    heir.home = NearestTown(m_PlayerX, m_PlayerY);
     heir.destinationTown = heir.home;
     heir.x = m_Towns[heir.home].x;
     heir.y = m_Towns[heir.home].y + 1;
     heir.destinationX = heir.x;
     heir.destinationY = heir.y;
     const float observations = static_cast<float>(m_Player.raids + m_Player.gifts + m_Player.trades +
-                                                  m_Player.studies + m_Player.hunts + 5);
+                                                  m_Player.studies + m_Player.hunts + m_Player.farms + 5);
     const float predation = (std::max)(0.f, m_Player.raids - m_Player.desperateThefts * .7f) / observations;
     heir.personality.aggression = (std::min)(1.f, .2f + predation * 1.7f);
     heir.personality.greed = (std::min)(1.f, .35f + predation + m_Player.trades / observations * .3f);
@@ -381,6 +435,11 @@ void World::CreateHeir()
                    : (m_Player.gifts > m_Player.hunts
                           ? Profession::Guard
                           : (m_Player.trades > m_Player.hunts ? Profession::Merchant : Profession::Hunter)));
+    if (predation <= .25f &&
+        m_Player.farms > m_Player.studies + m_Player.trades + m_Player.gifts + m_Player.hunts)
+    {
+        heir.profession = Profession::Farmer;
+    }
     for (int i = 0; i < 3; ++i)
     {
         heir.learning[i] = (std::clamp)(.6f + m_Player.growth[i].experience /
@@ -441,6 +500,9 @@ void World::CreateHeir()
     }
     m_SelectedNpc = heir.id;
     m_Npcs.push_back(std::move(heir));
+    EnsureHome(m_Npcs.back());
+    EnsureFarm(m_Npcs.back());
+    UpdateTownPolitics(0);
     SocietyEvent(
         "inheritance",
         m_SelectedNpc,

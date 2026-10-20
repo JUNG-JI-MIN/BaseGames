@@ -85,5 +85,17 @@ textarea { width: 100%; resize: vertical; font: 12px/1.6 Consolas, monospace; }
 code { color: var(--gold); font: 12px Consolas, monospace; }
 footer { display: flex; justify-content: space-between; gap: 15px; color: #80968c; font-size: 10px; letter-spacing: 1px; padding: 8px 0; flex-wrap: wrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.map-toolbar, .map-layers, .map-buttons, .map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.map-toolbar { justify-content: space-between; margin-bottom: 14px; }
+.map-layers label { flex-direction: row; align-items: center; font-size: 12px; }
+.map-buttons button { min-width: 38px; }
+#world-map { display: block; width: 100%; height: clamp(340px, 52vw, 580px); border: 1px solid #40594d; border-radius: 6px; background: #101c19; touch-action: none; cursor: grab; }
+#world-map.dragging { cursor: grabbing; }
+.map-legend { margin-top: 12px; color: var(--muted); font-size: 11px; }
+.map-key.player { color: #e8f6f7; }
+.map-key.npc { color: #9bd4b1; }
+.map-key.leader { color: #f0cd7e; }
+.map-key.monster { color: #ec8c7a; }
+.map-inspect { min-height: 24px; color: var(--gold); font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 1150px) { .metrics { grid-template-columns: repeat(3, 1fr); } .intro { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 720px) { header { align-items: flex-start; flex-direction: column; } .connection { justify-items: start; } .metrics { grid-template-columns: repeat(2, 1fr); } .two-columns { grid-template-columns: 1fr; gap: 0; } .panel { padding: 15px; } .intro h2 { font-size: 21px; } .detail dl { grid-template-columns: 85px 1fr; } }

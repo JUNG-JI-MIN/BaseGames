@@ -1,0 +1,20 @@
+{
+  "unique_meshes": 60,
+  "npc_meshes": 24,
+  "environment_meshes": 36,
+  "npc_presets": 30,
+  "triangles_total_library": 17798,
+  "max_mesh_triangles": 1316,
+  "files_exported": 60,
+  "renders": [
+    "npc_detail.png",
+    "npc_30_lineup.png",
+    "village_diorama.png"
+  ],
+  "game_sources_modified": false,
+  "game_build_run": false,
+  "rigged": false,
+  "revision": "2_nonface",
+  "facial_features": false,
+  "npc_parts_remodeled": 18
+}

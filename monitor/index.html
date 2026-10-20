@@ -6,6 +6,7 @@
     <title>BaseGames · 월드 관측소</title>
     <link rel="stylesheet" href="/style.css">
     <script src="/app.js" defer></script>
+    <script src="/map.js" defer></script>
 </head>
 <body>
     <header>
@@ -31,10 +32,39 @@
             <div class="section-title"><div><span class="eyebrow">WORLD STREAMS</span><h2>연결된 월드</h2></div><span id="receiver-count" class="muted"></span></div>
             <div id="worlds" class="world-grid"></div>
         </section>
+        <section class="panel map-panel">
+            <div class="section-title">
+                <div><span class="eyebrow">LIVING ATLAS</span><h2>월드 지도</h2></div>
+                <div class="filters">
+                    <label>지도 월드<select id="map-world"></select></label>
+                    <label>이동할 마을<select id="map-village"><option value="">전체 지역</option></select></label>
+                    <label>보기<select id="map-projection"><option value="iso">등각 지도</option><option value="plan">평면 지도</option></select></label>
+                </div>
+            </div>
+            <div class="map-toolbar">
+                <div class="map-layers">
+                    <label><input type="checkbox" id="map-houses" checked>건물·밭</label>
+                    <label><input type="checkbox" id="map-npcs" checked>주민</label>
+                    <label><input type="checkbox" id="map-monsters" checked>몬스터</label>
+                </div>
+                <div class="map-buttons"><button type="button" id="map-zoom-in" aria-label="지도 확대">+</button><button type="button" id="map-zoom-out" aria-label="지도 축소">−</button><button type="button" id="map-fit">화면에 맞추기</button></div>
+            </div>
+            <canvas id="world-map" tabindex="0" aria-label="월드 위치 지도. 방향키로 이동, 더하기와 빼기로 확대·축소, 0으로 화면 맞춤. 주민 또는 건물을 클릭하면 정보를 표시합니다.">지도 표시를 지원하는 브라우저가 필요합니다.</canvas>
+            <div class="map-legend"><span class="map-key player">◆ 플레이어</span><span class="map-key npc">● 주민</span><span class="map-key leader">● 이장</span><span class="map-key monster">● 몬스터</span><span>선: 도로·골목 / 갈색 면: 집 / 녹색 면: 밭</span></div>
+            <p id="map-status" class="muted" role="status">월드가 연결되면 지도를 표시합니다.</p>
+            <p id="map-inspect" class="map-inspect" aria-live="polite">드래그로 이동 · 휠로 확대 · 주민이나 집을 클릭해 상세 확인</p>
+            <p class="scope">월드 하나씩 표시합니다. 지형 배경은 위치 확인용이며 미탐색 지형·수목·전체 몬스터를 추정하지 않습니다.</p>
+        </section>
         <section class="panel">
             <div class="section-title"><div><span class="eyebrow">SETTLEMENTS</span><h2>마을별 상태</h2></div><span class="muted">소속 주민과 현재 마을에 있는 주민을 구분합니다</span></div>
             <div class="table-scroll">
-                <table><thead><tr><th>마을 / 월드</th><th>생존 / 소속</th><th>현재 체류</th><th>평균 체력</th><th>금고 / 주민 자산</th><th>식량 / 물품</th><th>식량 가격</th><th>경계 / 주변 몹</th></tr></thead><tbody id="villages"></tbody></table>
+                <table><thead><tr><th>마을 / 월드</th><th>특성 / 이장</th><th>평균 선악 / 힘·지능·민첩</th><th>주택 / 이주 중</th><th>생존 / 소속</th><th>현재 체류</th><th>평균 체력</th><th>금고 / 주민 자산</th><th>시장 식량 / 물품</th><th>시설 / 지식</th><th>밭 / 창고 식량</th><th>식량 가격</th><th>경계 / 주변 몹</th></tr></thead><tbody id="villages"></tbody></table>
+            </div>
+        </section>
+        <section class="panel">
+            <div class="section-title"><div><span class="eyebrow">FARMS & HARVESTS</span><h2>농부의 밭</h2></div><span class="muted">창고 재고는 시장과 별도입니다. 상인이 운반한 뒤 시장 재고로 이전됩니다.</span></div>
+            <div class="table-scroll">
+                <table><thead><tr><th>밭 / 월드</th><th>소유자 / 마을</th><th>청크 / 좌표</th><th>작물 단계</th><th>성장 / 관리</th><th>창고 / 용량</th><th>수확 횟수</th></tr></thead><tbody id="farms"></tbody></table>
             </div>
         </section>
         <section class="panel">
@@ -52,6 +82,10 @@
             <section class="panel"><div class="section-title"><div><span class="eyebrow">FIELD REPORTS</span><h2>월드 소식</h2></div></div><ul id="news" class="feed"></ul><p class="scope">게임이 공개한 최근 소식이며 전체 NPC 사건 로그는 아닙니다.</p></section>
             <section class="panel"><div class="section-title"><div><span class="eyebrow">RECEIVER</span><h2>수신 기록</h2></div></div><ul id="events" class="feed"></ul></section>
         </div>
+        <section class="panel">
+            <div class="section-title"><div><span class="eyebrow">LETTERS & COMMISSIONS</span><h2>마을 간 우편·의뢰</h2></div><span class="muted">월드별 최근 40건. 도착한 게시물만 현지 주민이 읽습니다.</span></div>
+            <div class="table-scroll"><table><thead><tr><th>월드 / 번호</th><th>출발 → 도착</th><th>종류 / 대상</th><th>운반자</th><th>상태 / 위치</th><th>보관 운임</th></tr></thead><tbody id="letters"></tbody></table></div>
+        </section>
         <section class="panel">
             <details id="message-tools"><summary>JSON 수신 도구 <span class="muted">다른 월드의 메시지 가져오기 · 현재 스냅샷 저장</span></summary>
                 <p>HTTP <code>POST /api/messages</code>로 받는 것과 같은 검증을 사용합니다. 같은 월드 ID의 활성 세션은 하나만 허용합니다.</p>

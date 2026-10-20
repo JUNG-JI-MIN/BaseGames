@@ -262,6 +262,10 @@ void KeyDown(unsigned char key, int, int)
         {
             world.WorkNearby();
         }
+        if (key == 'b')
+        {
+            world.SendLetter();
+        }
         if (key >= '1' && key <= '5')
         {
             world.Choose(key - '0');

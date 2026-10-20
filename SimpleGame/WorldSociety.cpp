@@ -37,7 +37,14 @@ const wchar_t* World::GoalName(NpcGoal goal)
                                      L"전투·약탈",
                                      L"도주",
                                      L"피해 신고",
-                                     L"약속 이행"};
+                                     L"약속 이행",
+                                     L"생산지 매입",
+                                     L"시장 납품",
+                                     L"주민 교육",
+                                     L"주택 보수",
+                                     L"전리품 손질·판매 대기",
+                                     L"편지·의뢰 운송",
+                                     L"다른 마을로 이주"};
     return names[static_cast<int>(goal)];
 }
 
@@ -71,9 +78,9 @@ int World::TownAt(double x, double y) const
     {
         return -1;
     }
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < TownCount; ++i)
     {
-        if (std::abs(x - m_Towns[i].x) <= 6 && std::abs(y - m_Towns[i].y) <= 6)
+        if (std::abs(x - m_Towns[i].x) <= TownRadius && std::abs(y - m_Towns[i].y) <= TownRadius)
         {
             return i;
         }
@@ -112,52 +119,59 @@ void World::InitializeSociety()
         return;
     }
     m_SocietyReady = true;
-    m_Towns = {Settlement{L"잔등 마을", 4.5, 3.5, 44, 240}, Settlement{L"귀환로 쉼터", -19.5, 3.5, 12, 240}};
-    m_Sites = {{L"잔등 공동 밭", 9.5, 8.5, 0, 18, 18},
-               {L"쉼터 공동 밭", -14.5, 8.5, 0, 18, 18},
-               {L"동쪽 사냥터", 14.5, 11.5, 1, 10, 10},
-               {L"서쪽 사냥터", -26.5, 11.5, 1, 10, 10},
-               {L"기억의 유적", 18.5, -7.5, 2, 12, 12}};
-    constexpr int npcsPerTown = 15;
-    const wchar_t* names[][npcsPerTown] = {{L"에다",
-                                            L"마라",
-                                            L"오르덴",
-                                            L"렌",
-                                            L"세인",
-                                            L"브란",
-                                            L"오웬",
-                                            L"리아",
-                                            L"가렌",
-                                            L"로안",
-                                            L"미라",
-                                            L"바르",
-                                            L"에린",
-                                            L"테오",
-                                            L"로웰"},
-                                           {L"나린",
-                                            L"유안",
-                                            L"토르",
-                                            L"이솔",
-                                            L"하린",
-                                            L"드렌",
-                                            L"다린",
-                                            L"루카",
-                                            L"베른",
-                                            L"아렌",
-                                            L"노아",
-                                            L"케른",
-                                            L"소린",
-                                            L"레아",
-                                            L"레온"}};
+    InitializeSettlements();
+    constexpr int npcsPerTown = 50;
+    const wchar_t* names[][15] = {{L"에다",
+                                   L"마라",
+                                   L"오르덴",
+                                   L"렌",
+                                   L"세인",
+                                   L"브란",
+                                   L"오웬",
+                                   L"리아",
+                                   L"가렌",
+                                   L"로안",
+                                   L"미라",
+                                   L"바르",
+                                   L"에린",
+                                   L"테오",
+                                   L"로웰"},
+                                  {L"나린",
+                                   L"유안",
+                                   L"토르",
+                                   L"이솔",
+                                   L"하린",
+                                   L"드렌",
+                                   L"다린",
+                                   L"루카",
+                                   L"베른",
+                                   L"아렌",
+                                   L"노아",
+                                   L"케른",
+                                   L"소린",
+                                   L"레아",
+                                   L"레온"}};
     for (int i = 0; i < static_cast<int>(m_Towns.size()) * npcsPerTown; ++i)
     {
         const int townIndex = i / npcsPerTown;
         const int localIndex = i % npcsPerTown;
         SocietyNpc npc;
         npc.id = m_NextPersonId++;
-        npc.name = names[townIndex][localIndex];
-        npc.profession = static_cast<Profession>(localIndex % 6);
+        npc.name = names[townIndex % 2][localIndex % 15];
+        if (townIndex >= 2 || localIndex >= 15)
+        {
+            npc.name += L" " + std::to_wstring(townIndex + 1) + L"-" + std::to_wstring(localIndex + 1);
+        }
+        npc.profession = localIndex < 15 ? static_cast<Profession>(localIndex % 6)
+                                         : static_cast<Profession>((localIndex - 15) % 5);
+        if (townIndex == 4 && localIndex >= 44)
+        {
+            npc.profession = Profession::Bandit;
+        }
         npc.home = npc.destinationTown = townIndex;
+        npc.patrolCursor = localIndex / 6;
+        npc.supplierCursor = localIndex / 6;
+        npc.migrationIn = 45 + npc.id % 90;
         // Spread residents across a clear area away from the central campfire and corner houses.
         npc.x = m_Towns[npc.home].x - 2.4 + (localIndex % 5) * 1.2;
         npc.y = m_Towns[npc.home].y + 1.5 + (localIndex / 5) * 1.2;
@@ -166,7 +180,7 @@ void World::InitializeSociety()
         const auto random = Hash(i, 994);
         npc.personality.curiosity = .25f + (random % 60) / 100.f;
         npc.personality.caution = .25f + ((random >> 8) % 60) / 100.f;
-        npc.decisionIn = i * .13f;
+        npc.decisionIn = localIndex * .12f + townIndex * .4f;
         if (npc.profession == Profession::Merchant)
         {
             npc.gold = 48;
@@ -202,16 +216,38 @@ void World::InitializeSociety()
             npc.personality = {.85f, .1f, .95f, .5f, .15f, .25f};
             npc.morality = -65;
         }
+        const int variation = static_cast<int>((random >> 16) % 71) - 35;
+        npc.morality = (std::clamp)(static_cast<int>(m_Towns[npc.home].idealMorality) + variation, -100, 100);
+        if (localIndex % 10 == 7)
+        {
+            npc.morality = static_cast<int>((random >> 24) % 201) - 100;
+        }
+        npc.personality.aggression = (std::clamp)(.4f - npc.morality * .004f, .1f, .9f);
+        npc.personality.empathy = (std::clamp)(.5f + npc.morality * .004f, .1f, .9f);
+        npc.strength += m_Towns[npc.home].specialty == 0 ? 5.f : 0.f;
+        npc.intelligence += m_Towns[npc.home].specialty == 1 ? 7.f : 0.f;
+        npc.agility += m_Towns[npc.home].specialty == 2 ? 7.f : 0.f;
+        npc.maxHealth = npc.HealthCapacity();
+        npc.health = npc.maxHealth;
+        EnsureHome(npc);
+        const auto residence = NpcRestPosition(npc);
+        npc.x = residence.first;
+        npc.y = residence.second;
         npc.destinationX = npc.x;
         npc.destinationY = npc.y;
         m_Npcs.push_back(npc);
     }
-    m_Notice = L"잔등에 도착했다. E 주민과 교류 · V 밭/사냥터/유적 활동 · N 마을 소식 · Tab 주민 선택.";
+    for (auto& npc : m_Npcs)
+    {
+        EnsureFarm(npc);
+    }
+    UpdateTownPolitics(0);
+    m_Notice = L"일곱 마을, 주민 350명. E 교류 · V 생활 · 시장 우편함 B 편지 · N 관찰 · Tab 선택.";
     m_NoticeSeconds = 14;
     SocietyEvent("start",
                  0,
                  0,
-                 L"두 마을의 하루가 시작되었다. 잔등의 게시판에는 귀환로의 단서가 남아 있다.",
+                 L"일곱 마을의 하루가 시작되었다. 마을 사이의 소식은 편지와 상인이 운반한다.",
                  4.5,
                  3.5,
                  true);
@@ -276,26 +312,37 @@ std::pair<double, double> World::NpcRestPosition(const SocietyNpc& npc) const
     if (npc.profession == Profession::Bandit && !npc.retired)
     {
         // The road outside the settlement stays clear of houses and guard patrol destinations.
-        return {home.x + (npc.home == 0 ? 8.0 : -8.0), home.y + ((npc.id / 6) % 2) * 1.2};
+        if (npc.house >= 0)
+        {
+            const auto& house = m_Houses[npc.house];
+            return {house.doorX, house.doorY};
+        }
+        return {home.x + 17, home.y + ((npc.id / 6) % 2) * 1.2};
     }
 
-    return {home.x, home.y};
+    if (npc.house >= 0)
+    {
+        const auto& house = m_Houses[npc.house];
+        return {house.doorX, house.doorY};
+    }
+    return {home.x, home.y + 1.5};
 }
 
 void World::DecideNpc(SocietyNpc& npc)
 {
     if (npc.retired)
     {
+        const auto residence = NpcRestPosition(npc);
         if (npc.goal != NpcGoal::Rest || npc.target != 0 ||
-            std::hypot(npc.destinationX - m_Towns[npc.home].x, npc.destinationY - m_Towns[npc.home].y) > .1)
+            std::hypot(npc.destinationX - residence.first, npc.destinationY - residence.second) > .1)
         {
             npc.route.clear();
             npc.pathIn = 0;
         }
         npc.goal = NpcGoal::Rest;
         npc.target = 0;
-        npc.destinationX = m_Towns[npc.home].x;
-        npc.destinationY = m_Towns[npc.home].y;
+        npc.destinationX = residence.first;
+        npc.destinationY = residence.second;
         npc.decisionIn = 15;
         return;
     }
@@ -325,36 +372,34 @@ void World::DecideNpc(SocietyNpc& npc)
     const auto& home = m_Towns[npc.home];
     const auto rest = NpcRestPosition(npc);
     const bool canUseTownRelief = npc.profession != Profession::Bandit || npc.retired;
-    const float restPriority =
-        npc.food == 0 && (!canUseTownRelief || home.food == 0)
-            ? -20.f
-            : 10 + npc.fatigue * .6f + (npc.health <= npc.maxHealth * .5f ? 95.f : 0.f);
+    const float restPriority = npc.food == 0 && (!canUseTownRelief || home.food == 0)
+                                   ? -20.f
+                                   : 10 + npc.fatigue * .6f +
+                                         (npc.health <= npc.maxHealth * .5f ? 95.f : 0.f) +
+                                         (npc.fatigue >= 85 ? 60.f : 0.f);
     offer(NpcGoal::Rest, restPriority, rest.first, rest.second);
-    const int farm = npc.home;
+    const int farm = ActivitySite(npc, 0);
     offer(NpcGoal::Farm,
           (npc.profession == Profession::Farmer ? 58.f : 5.f) + (npc.food < 2 ? 60.f : 0.f) +
               (npc.food == 0 && npc.hunger > 60 ? 60.f : 0.f) - npc.food * 2.f,
-          m_Sites[farm].x,
-          m_Sites[farm].y);
+          npc.farm >= 0 ? m_Farms[npc.farm].x : m_Sites[farm].x,
+          npc.farm >= 0 ? m_Farms[npc.farm].y : m_Sites[farm].y);
     offer(NpcGoal::Hunt,
           (npc.profession == Profession::Hunter || npc.profession == Profession::Bandit ? 58.f : 10.f) +
               npc.personality.aggression * 10 - npc.fatigue * .3f,
-          m_Sites[2 + npc.home].x,
-          m_Sites[2 + npc.home].y);
+          m_Sites[ActivitySite(npc, 1)].x,
+          m_Sites[ActivitySite(npc, 1)].y);
     offer(NpcGoal::Study,
           (npc.profession == Profession::Scholar ? 55.f : 0.f) + npc.personality.curiosity * 20,
-          m_Sites[4].x,
-          m_Sites[4].y);
-    offer(NpcGoal::Trade,
-          (npc.food > 5 || npc.goods > 0 ? 72.f : 0.f) +
-              (npc.profession == Profession::Merchant ? 35.f : 0.f),
-          m_Towns[npc.destinationTown].x,
-          m_Towns[npc.destinationTown].y);
-    if (npc.profession == Profession::Guard)
+          m_Sites[ActivitySite(npc, 2)].x,
+          m_Sites[ActivitySite(npc, 2)].y);
+    const auto market = Workplace(npc.home, Profession::Merchant);
+    if (npc.profession != Profession::Merchant && npc.profession != Profession::Hunter)
     {
-        const bool side = static_cast<int>(m_SocietyTime / 10 + npc.id) % 2 == 0;
-        offer(NpcGoal::Patrol, 60 + npc.personality.loyalty * 15, home.x + (side ? 5 : -5), home.y);
+        offer(NpcGoal::Trade, npc.food > 5 || npc.goods > 0 ? 72.f : 0.f, market.first, market.second);
     }
+    OfferVillageGoals(npc, offer);
+    OfferRegionalGoals(npc, offer);
     if (!npc.reported && npc.threat == 0)
     {
         offer(NpcGoal::Report, 90, home.x, home.y);
@@ -366,13 +411,16 @@ void World::DecideNpc(SocietyNpc& npc)
             if (recipient->alive)
             {
                 const bool atWork = static_cast<int>(npc.goalAge / 12) % 2 == 0;
-                const auto& farmSite = m_Sites[recipient->home];
+                const double workX = recipient->farm >= 0 ? m_Farms[recipient->farm].x
+                                                          : m_Sites[ActivitySite(*recipient, 0)].x;
+                const double workY = recipient->farm >= 0 ? m_Farms[recipient->farm].y
+                                                          : m_Sites[ActivitySite(*recipient, 0)].y;
                 const bool seen = std::hypot(recipient->x - npc.x, recipient->y - npc.y) < 8 &&
                                   ClearShot(npc.x, npc.y, recipient->x, recipient->y);
                 offer(NpcGoal::Deliver,
                       80 + npc.personality.loyalty * 20,
-                      seen ? recipient->x : (atWork ? farmSite.x : m_Towns[recipient->home].x),
-                      seen ? recipient->y : (atWork ? farmSite.y : m_Towns[recipient->home].y),
+                      seen ? recipient->x : (atWork ? workX : m_Towns[recipient->home].x),
+                      seen ? recipient->y : (atWork ? workY : m_Towns[recipient->home].y),
                       recipient->id);
             }
             else
@@ -416,7 +464,7 @@ void World::DecideNpc(SocietyNpc& npc)
         for (const auto& memory : npc.memories)
         {
             if (memory.crime && memory.subject == other.id && memory.source != KnowledgeSource::Inherited &&
-                memory.confidence >= .8f && m_SocietyTime - memory.time < 180)
+                memory.confidence >= .8f && m_SocietyTime - memory.time < 600)
             {
                 knownCrime = true;
             }
@@ -444,7 +492,7 @@ void World::DecideNpc(SocietyNpc& npc)
         {
             if (npc.profession == Profession::Guard && memory.subject == m_PlayerPersonId && memory.crime &&
                 memory.source != KnowledgeSource::Inherited && memory.confidence >= .8f &&
-                m_SocietyTime - memory.time < 180)
+                m_SocietyTime - memory.time < 600)
             {
                 offer(NpcGoal::Raid, 105, m_PlayerX, m_PlayerY, m_PlayerPersonId);
             }
@@ -504,6 +552,7 @@ void World::DecideNpc(SocietyNpc& npc)
         SocietyEvent("goal", npc.id, target, npc.name + L": " + GoalName(chosen), npc.x, npc.y);
         npc.goalAge = 0;
         npc.attackVictim = 0;
+        npc.supplierWait = 0;
         npc.route.clear();
         npc.pathIn = 0;
         npc.emotion = chosen == NpcGoal::Flee ? L"위험에서 벗어나고 싶은 두려움"
@@ -515,6 +564,11 @@ void World::DecideNpc(SocietyNpc& npc)
         npc.pathIn = 0;
     }
     npc.goal = chosen;
+    if (chosen == NpcGoal::Trade || chosen == NpcGoal::Supply)
+    {
+        npc.destinationTown =
+            chosen == NpcGoal::Supply && npc.assignmentTown >= 0 ? npc.assignmentTown : npc.home;
+    }
     npc.target = target;
     npc.destinationX = goalX;
     npc.destinationY = goalY;
@@ -530,55 +584,12 @@ bool World::MoveNpc(SocietyNpc& npc, float seconds)
     npc.pathIn -= seconds;
     if (npc.pathIn <= 0 && (npc.route.empty() || npc.waypoint >= npc.route.size()))
     {
-        const auto pathStarted = std::chrono::steady_clock::now();
         npc.pathIn = 2;
         npc.route.clear();
         npc.waypoint = 0;
-        const Key start(static_cast<Coord>(std::floor(npc.x)), static_cast<Coord>(std::floor(npc.y)));
-        const Key goal(static_cast<Coord>(std::floor(npc.destinationX)),
-                       static_cast<Coord>(std::floor(npc.destinationY)));
-        std::map<Key, Key> previous;
-        std::queue<Key> open;
-        previous[start] = start;
-        open.push(start);
-        const int offsets[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        while (!open.empty() && previous.size() < 4096 && previous.find(goal) == previous.end())
+        if (BuildNpcRoute(npc))
         {
-            const Key current = open.front();
-            open.pop();
-            for (const auto& offset : offsets)
-            {
-                const Key next(current.first + offset[0], current.second + offset[1]);
-                if (std::abs(next.first - start.first) > 56 || std::abs(next.second - start.second) > 56 ||
-                    previous.count(next) || !CanStand(next.first + .5, next.second + .5) ||
-                    !ClearShot(current.first + .5, current.second + .5, next.first + .5, next.second + .5))
-                {
-                    continue;
-                }
-                previous[next] = current;
-                open.push(next);
-            }
-        }
-        if (previous.count(goal))
-        {
-            for (Key at = goal; at != start; at = previous.at(at))
-            {
-                npc.route.push_back({at.first + .5, at.second + .5});
-            }
-            std::reverse(npc.route.begin(), npc.route.end());
-            if (ClearShot(npc.x, npc.y, start.first + .5, start.second + .5))
-            {
-                npc.route.insert(npc.route.begin(), {start.first + .5, start.second + .5});
-            }
-            npc.route.push_back({npc.destinationX, npc.destinationY});
             npc.failures = 0;
-            const double elapsed =
-                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - pathStarted)
-                    .count();
-            PerformanceLog::Get().Event(
-                "society/path",
-                "id=" + std::to_string(npc.id) + " visited=" + std::to_string(previous.size()) +
-                    " waypoints=" + std::to_string(npc.route.size()) + " cpu_ms=" + std::to_string(elapsed));
         }
         else
         {
@@ -638,6 +649,27 @@ void World::NpcDied(SocietyNpc& npc, int killer)
     {
         return;
     }
+    ReleaseMigration(npc);
+    if (npc.house >= 0)
+    {
+        m_Houses[npc.house].owner = 0;
+        npc.house = -1;
+    }
+    for (auto& message : m_Messages)
+    {
+        if (!message.delivered && message.carrier == npc.id)
+        {
+            message.carrier = 0;
+            message.x = npc.x;
+            message.y = npc.y;
+            SocietyEvent("letter_dropped",
+                         npc.id,
+                         message.subject,
+                         L"운반자가 쓰러져 우편물이 현장에 남았다.",
+                         npc.x,
+                         npc.y);
+        }
+    }
     if (killer == m_PlayerPersonId)
     {
         m_Player.gold += npc.gold;
@@ -656,6 +688,8 @@ void World::NpcDied(SocietyNpc& npc, int killer)
         winner->stone += npc.stone;
     }
     npc.gold = npc.food = npc.goods = npc.wood = npc.stone = 0;
+    npc.unprocessedGoods = 0;
+    npc.returningToMarket = false;
     npc.health = 0;
     npc.alive = false;
     npc.route.clear();
@@ -679,9 +713,11 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             if (npc.recovery <= 0)
             {
                 npc.alive = true;
+                EnsureHome(npc);
                 npc.health = npc.maxHealth * .5f;
-                npc.x = m_Towns[npc.home].x;
-                npc.y = m_Towns[npc.home].y;
+                const auto residence = NpcRestPosition(npc);
+                npc.x = residence.first;
+                npc.y = residence.second;
                 npc.decisionIn = 0;
                 SocietyEvent("recovery",
                              npc.id,
@@ -873,6 +909,10 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
         return;
     }
     npc.actionIn = 5;
+    if (ExecuteRegionalActivity(npc) || ExecuteVillageActivity(npc))
+    {
+        return;
+    }
     auto& town = m_Towns[npc.home];
     if (npc.goal == NpcGoal::Rest || npc.goal == NpcGoal::Flee)
     {
@@ -893,7 +933,7 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
     else if (npc.goal == NpcGoal::Farm || npc.goal == NpcGoal::Hunt || npc.goal == NpcGoal::Study)
     {
         const int site =
-            npc.goal == NpcGoal::Farm ? npc.home : (npc.goal == NpcGoal::Hunt ? 2 + npc.home : 4);
+            ActivitySite(npc, npc.goal == NpcGoal::Farm ? 0 : (npc.goal == NpcGoal::Hunt ? 1 : 2));
         if (m_Sites[site].stock < 1)
         {
             npc.blockedGoal = npc.goal;
@@ -912,6 +952,7 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
         npc.fatigue = (std::min)(100.f, npc.fatigue + 5);
         if (npc.goal == NpcGoal::Study)
         {
+            npc.knowledgeCargo = (std::min)(6, npc.knowledgeCargo + 1);
             npc.intelligence += .3f * npc.learning[1];
             npc.insight += .5f * npc.learning[1];
             npc.personality.empathy = (std::min)(1.f, npc.personality.empathy + .002f);
@@ -923,7 +964,12 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             npc.agility += .1f * npc.learning[2];
             if (npc.goal == NpcGoal::Hunt)
             {
+                if (npc.assignmentTown >= 0)
+                {
+                    npc.assignmentHunted = true;
+                }
                 ++npc.goods;
+                ++npc.unprocessedGoods;
                 npc.health = (std::max)(1.f, npc.health - 3);
             }
         }
@@ -976,6 +1022,7 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             if (npc.goods > 0)
             {
                 --npc.goods;
+                npc.unprocessedGoods = (std::min)(npc.unprocessedGoods, npc.goods);
                 ++market.goods;
             }
             else
@@ -1000,23 +1047,14 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             npc.intelligence += .1f * npc.learning[1];
             SocietyEvent("market", npc.id, 0, npc.name + L"이(가) 마을 시장에서 거래했다.", npc.x, npc.y);
         }
-        if (npc.profession == Profession::Merchant)
-        {
-            npc.destinationTown = 1 - npc.destinationTown;
-            npc.decisionIn = 0;
-            npc.route.clear();
-        }
-        else
-        {
-            npc.decisionIn = 0;
-        }
+        npc.decisionIn = 0;
         if (!traded)
         {
             npc.fatigue += 5;
             npc.goal = NpcGoal::Farm;
             npc.decisionIn = 8;
-            npc.destinationX = m_Sites[npc.home].x;
-            npc.destinationY = m_Sites[npc.home].y;
+            npc.destinationX = npc.farm >= 0 ? m_Farms[npc.farm].x : m_Sites[ActivitySite(npc, 0)].x;
+            npc.destinationY = npc.farm >= 0 ? m_Farms[npc.farm].y : m_Sites[ActivitySite(npc, 0)].y;
             npc.route.clear();
         }
     }
@@ -1039,6 +1077,22 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
                     report.source = KnowledgeSource::Report;
                     report.confidence = .85f;
                     Remember(guard, report);
+                    const int origin = TownAt(npc.x, npc.y);
+                    if (origin >= 0)
+                    {
+                        for (const auto& road : m_Roads)
+                        {
+                            if (road.first == origin || road.second == origin)
+                            {
+                                QueueTownMessage(origin,
+                                                 road.first == origin ? road.second : road.first,
+                                                 1,
+                                                 memory.subject,
+                                                 npc.id,
+                                                 memory.time);
+                            }
+                        }
+                    }
                     guard.decisionIn = 0;
                     npc.reported = true;
                     ++town.alerts;
@@ -1064,12 +1118,6 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             npc.blockedUntil = 12;
             npc.decisionIn = 0;
         }
-    }
-    else if (npc.goal == NpcGoal::Patrol && town.treasury > 0)
-    {
-        --town.treasury;
-        ++npc.gold;
-        npc.fatigue = (std::max)(0.f, npc.fatigue - 3);
     }
     else if (npc.goal == NpcGoal::Deliver)
     {
@@ -1105,6 +1153,8 @@ void World::UpdateSociety(float seconds)
     const auto updateStarted = std::chrono::steady_clock::now();
     int fineSteps = 0, coarseSteps = 0;
     m_SocietyTime += seconds;
+    UpdateVillageLife(seconds);
+    UpdateRegion(seconds);
     m_PlayerAttackIn = (std::max)(0.f, m_PlayerAttackIn - seconds);
     for (auto& site : m_Sites)
     {
@@ -1145,7 +1195,17 @@ void World::UpdateSociety(float seconds)
     if (m_SocietyLogIn <= 0)
     {
         m_SocietyLogIn = 5;
-        long long gold = m_Player.gold + m_Towns[0].treasury + m_Towns[1].treasury;
+        long long gold = m_Player.gold, villageFood = 0, villageGoods = 0;
+        for (const auto& town : m_Towns)
+        {
+            gold += town.treasury;
+            villageFood += town.food;
+            villageGoods += town.goods;
+        }
+        for (const auto& message : m_Messages)
+        {
+            gold += message.fee;
+        }
         for (const auto& npc : m_Npcs)
         {
             gold += npc.gold;
@@ -1164,13 +1224,46 @@ void World::UpdateSociety(float seconds)
                   << " curiosity=" << npc.personality.curiosity << " growth=" << npc.learning[0] << "/"
                   << npc.learning[1] << "/" << npc.learning[2] << " memories=" << npc.memories.size()
                   << " relations=" << npc.relations.size() << " emotion=" << Utf8(npc.emotion);
+            state << " farm=" << npc.farm << " knowledge_cargo=" << npc.knowledgeCargo
+                  << " unprocessed_goods=" << npc.unprocessedGoods
+                  << " returning_to_market=" << npc.returningToMarket << " home=" << npc.home
+                  << " house=" << npc.house << " migration_to=" << npc.migrationTown
+                  << " assignment=" << npc.assignmentTown;
             PerformanceLog::Get().Event("society/state", state.str());
         }
-        PerformanceLog::Get().Event(
-            "society/economy",
-            "sim=" + std::to_string(m_SocietyTime) + " conserved_gold=" + std::to_string(gold) +
-                " village_food=" + std::to_string(m_Towns[0].food + m_Towns[1].food) +
-                " village_goods=" + std::to_string(m_Towns[0].goods + m_Towns[1].goods));
+        for (size_t i = 0; i < m_Farms.size(); ++i)
+        {
+            const auto& plot = m_Farms[i];
+            PerformanceLog::Get().Event(
+                "society/farm_state",
+                "sim=" + std::to_string(m_SocietyTime) + " farm=" + std::to_string(i) +
+                    " owner=" + std::to_string(plot.owner) + " town=" + std::to_string(plot.town) +
+                    " phase=" + std::to_string(static_cast<int>(plot.phase)) +
+                    " growth=" + std::to_string(plot.growth) + " care=" + std::to_string(plot.care) +
+                    " stock=" + std::to_string(plot.storedFood) +
+                    " harvests=" + std::to_string(plot.harvests));
+        }
+        for (size_t i = 0; i < m_Towns.size(); ++i)
+        {
+            const auto& town = m_Towns[i];
+            PerformanceLog::Get().Event(
+                "society/village_state",
+                "sim=" + std::to_string(m_SocietyTime) + " town=" + std::to_string(i) +
+                    " food=" + std::to_string(town.food) + " goods=" + std::to_string(town.goods) +
+                    " treasury=" + std::to_string(town.treasury) + " knowledge=" +
+                    std::to_string(town.knowledge) + " maintenance=" + std::to_string(town.maintenance) +
+                    " repairs=" + std::to_string(town.repairCount) + " leader=" +
+                    std::to_string(town.leader) + " avg_morality=" + std::to_string(town.averageMorality) +
+                    " avg_strength=" + std::to_string(town.averageStrength) +
+                    " avg_intelligence=" + std::to_string(town.averageIntelligence) +
+                    " avg_agility=" + std::to_string(town.averageAgility));
+        }
+        PerformanceLog::Get().Event("society/economy",
+                                    "sim=" + std::to_string(m_SocietyTime) +
+                                        " conserved_gold=" + std::to_string(gold) +
+                                        " village_food=" + std::to_string(villageFood) +
+                                        " village_goods=" + std::to_string(villageGoods) +
+                                        " mail_count=" + std::to_string(m_Messages.size()));
         PerformanceLog::Get().Event("society/performance",
                                     "cpu_ms_interval=" + std::to_string(m_SocietyCpuMs) +
                                         " fine_steps=" + std::to_string(m_SocietyFineSteps) +

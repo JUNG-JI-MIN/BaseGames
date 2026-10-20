@@ -53,7 +53,15 @@ World::Target World::FindTarget() const
 const World::ObjectState& World::StateAt(const Key& key) const
 {
     static const ObjectState untouched;
-    const auto it = m_ObjectStates.find(key);
+    Key address = key;
+    const auto house = m_HouseTiles.find(key);
+    if (house != m_HouseTiles.end())
+    {
+        const auto& dwelling = m_Houses[house->second];
+        address = Key(static_cast<Coord>(std::floor(dwelling.x - dwelling.width * .5)),
+                      static_cast<Coord>(std::floor(dwelling.y - dwelling.depth * .5)));
+    }
+    const auto it = m_ObjectStates.find(address);
     return it == m_ObjectStates.end() ? untouched : it->second;
 }
 
@@ -145,7 +153,15 @@ void World::Choose(int choice)
     {
         return;
     }
-    ObjectState& state = m_ObjectStates[m_Interaction.key];
+    Key stateKey = m_Interaction.key;
+    const auto house = m_HouseTiles.find(stateKey);
+    if (house != m_HouseTiles.end())
+    {
+        const auto& dwelling = m_Houses[house->second];
+        stateKey = Key(static_cast<Coord>(std::floor(dwelling.x - dwelling.width * .5)),
+                       static_cast<Coord>(std::floor(dwelling.y - dwelling.depth * .5)));
+    }
+    ObjectState& state = m_ObjectStates[stateKey];
     auto reject = [&](const wchar_t* reason)
     {
         m_Notice = reason;

@@ -23,6 +23,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/map.js": ("map.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/example.json": ("example.json", "application/json; charset=utf-8"),
 }
@@ -110,6 +111,20 @@ def validate(message):
         text(village, "name")
         for field in ("food", "goods", "treasury", "alerts", "food_price"):
             number(village, field, 0, SAFE_INTEGER, integer=True)
+        for field in ("knowledge", "maintenance"):
+            if field in village:
+                number(village, field, 0, 100)
+        if "repair_count" in village:
+            number(village, "repair_count", 0, SAFE_INTEGER, integer=True)
+        if "radius" in village:
+            number(village, "radius", 1, 1024)
+        if "character" in village:
+            text(village, "character")
+        if "average_morality" in village:
+            number(village, "average_morality", -100, 100)
+        for field in ("average_strength", "average_intelligence", "average_agility"):
+            if field in village:
+                number(village, field)
 
     npcs = entities(message, "npcs", 2000)
     for npc in npcs:
@@ -128,14 +143,18 @@ def validate(message):
         if "profession_code" in npc:
             number(npc, "profession_code", 0, 5, integer=True)
         if "goal_code" in npc:
-            number(npc, "goal_code", 0, 9, integer=True)
-        for field in ("target_id", "promise_target_id"):
+            number(npc, "goal_code", 0, 16, integer=True)
+        for field in ("target_id", "promise_target_id", "farm_id", "house_id",
+                      "migration_village_id", "assignment_village_id"):
             if field in npc:
                 identity = text(npc, field, limit=96)
                 require(not identity or ID_PATTERN.fullmatch(identity), f"{field}: invalid ID")
-        for field in ("wood", "stone", "memory_count", "life_event_count", "relationship_count"):
+        for field in ("wood", "stone", "memory_count", "life_event_count", "relationship_count",
+                      "knowledge_cargo", "unprocessed_goods"):
             if field in npc:
                 number(npc, field, 0, SAFE_INTEGER, integer=True)
+        if "returning_to_market" in npc:
+            boolean(npc, "returning_to_market")
         if "recovery_seconds" in npc:
             number(npc, "recovery_seconds")
         if "learning" in npc:
@@ -147,6 +166,109 @@ def validate(message):
             require(isinstance(npc["personality"], dict), "personality: object required")
             for key in ("aggression", "empathy", "greed", "caution", "loyalty", "curiosity"):
                 number(npc["personality"], key)
+
+    farms = entities(message, "farms", 2000) if "farms" in message else []
+    people = {npc["id"]: npc for npc in npcs}
+    plots = {farm["id"]: farm for farm in farms}
+    owners = set()
+    for farm in farms:
+        text(farm, "name")
+        text(farm, "phase")
+        owner = text(farm, "owner_id", limit=96)
+        home = text(farm, "home_village_id", identifier=True)
+        require(home in homes and (not owner or owner in people), "unknown farm owner or village")
+        if owner:
+            require(people[owner]["home_village_id"] == home, "farm owner village mismatch")
+            require(owner not in owners, "duplicate farm owner")
+            owners.add(owner)
+        for field in ("chunk_x", "chunk_y"):
+            number(farm, field, -1e12, 1e12, integer=True)
+        number(farm, "phase_code", 0, 4, integer=True)
+        for field in ("growth", "care"):
+            number(farm, field, 0, 1)
+        capacity = number(farm, "capacity", 1, SAFE_INTEGER, integer=True)
+        number(farm, "stored_food", 0, capacity, integer=True)
+        number(farm, "harvests", 0, SAFE_INTEGER, integer=True)
+    for npc in npcs:
+        farm_id = npc.get("farm_id")
+        if farm_id:
+            require(farm_id in plots and plots[farm_id]["owner_id"] == npc["id"],
+                    "unknown or mismatched NPC farm")
+        for key in ("migration_village_id", "assignment_village_id"):
+            if npc.get(key):
+                require(npc[key] in homes, f"{key}: unknown village")
+        if "known_village_ids" in npc:
+            known = npc["known_village_ids"]
+            require(isinstance(known, list) and len(known) <= 128, "invalid known villages")
+            require(all(isinstance(identity, str) and identity in homes for identity in known),
+                    "unknown known village")
+
+    houses = entities(message, "houses", 2000) if "houses" in message else []
+    dwellings = {house["id"]: house for house in houses}
+    housed = set()
+    for house in houses:
+        home = text(house, "home_village_id", identifier=True)
+        owner = text(house, "owner_id", limit=96)
+        reserved = text(house, "reserved_for_id", limit=96)
+        require(home in homes, "unknown house village")
+        require(not owner or owner in people, "unknown house owner")
+        require(not reserved or reserved in people, "unknown house reservation")
+        require(not owner or not reserved, "occupied house cannot be reserved")
+        for field in ("width", "depth"):
+            if field in house:
+                number(house, field, 1, 8, integer=True)
+        for field, maximum in (("facing", 3), ("style", 5), ("shared_walls", 15)):
+            if field in house:
+                number(house, field, 0, maximum, integer=True)
+        for field in ("door_x", "door_y"):
+            if field in house:
+                number(house, field, -1e12, 1e12)
+        if owner:
+            require(owner not in housed and people[owner]["home_village_id"] == home,
+                    "duplicate or mismatched house ownership")
+            housed.add(owner)
+    for npc in npcs:
+        if npc.get("house_id"):
+            require(npc["house_id"] in dwellings and dwellings[npc["house_id"]]["owner_id"] == npc["id"],
+                    "unknown or mismatched NPC house")
+    for village in villages:
+        if "leader_id" in village:
+            leader = text(village, "leader_id", limit=96)
+            require(not leader or (leader in people and people[leader]["home_village_id"] == village["id"]),
+                    "unknown or mismatched village leader")
+
+    roads = message.get("roads", [])
+    paths = message.get("village_paths", [])
+    require(isinstance(paths, list) and len(paths) <= 4096, "invalid village paths")
+    for path in paths:
+        require(isinstance(path, dict), "path object required")
+        require(text(path, "home_village_id", identifier=True) in homes, "unknown path village")
+        for field in ("x1", "y1", "x2", "y2"):
+            number(path, field, -1e12, 1e12)
+        number(path, "width", .1, 8)
+        require(path["y1"] == path["y2"] and 0 <= path["x2"] - path["x1"] <= 64,
+                "path must be a bounded horizontal tile run")
+    require(isinstance(roads, list) and len(roads) <= 512, "invalid roads")
+    for road in roads:
+        require(isinstance(road, dict), "road object required")
+        a = text(road, "from_village_id", identifier=True)
+        b = text(road, "to_village_id", identifier=True)
+        require(a in homes and b in homes and a != b, "invalid road endpoints")
+    letters = entities(message, "letters", 256) if "letters" in message else []
+    for letter in letters:
+        for key in ("origin_village_id", "destination_village_id"):
+            require(text(letter, key, identifier=True) in homes, "unknown letter village")
+        require(letter["origin_village_id"] != letter["destination_village_id"], "same letter endpoints")
+        carrier = text(letter, "carrier_id", limit=96)
+        require(not carrier or carrier in people, "unknown letter carrier")
+        subject = text(letter, "subject_id", limit=96)
+        require(not subject or ID_PATTERN.fullmatch(subject), "invalid letter subject")
+        number(letter, "kind", 0, 2, integer=True)
+        number(letter, "fee", 0, SAFE_INTEGER, integer=True)
+        number(letter, "created_seconds")
+        number(letter, "expires_seconds", letter["created_seconds"])
+        boolean(letter, "delivered")
+        require(not letter["delivered"] or letter["fee"] == 0, "delivered letter holds unpaid fee")
 
     for monster in entities(message, "monsters", 5000):
         boolean(monster, "alive")
@@ -196,10 +318,15 @@ def summarize(message):
     for village in message["villages"]:
         residents = [npc for npc in npcs if npc["home_village_id"] == village["id"]]
         alive = [npc for npc in residents if npc["alive"]]
-        present = [npc for npc in living if abs(npc["x"] - village["x"]) <= 6
-                   and abs(npc["y"] - village["y"]) <= 6]
-        nearby_mobs = [mob for mob in monsters if abs(mob["x"] - village["x"]) <= 6
-                       and abs(mob["y"] - village["y"]) <= 6]
+        radius = village.get("radius", 6)
+        present = [npc for npc in living if abs(npc["x"] - village["x"]) <= radius
+                   and abs(npc["y"] - village["y"]) <= radius]
+        nearby_mobs = [mob for mob in monsters if abs(mob["x"] - village["x"]) <= radius
+                       and abs(mob["y"] - village["y"]) <= radius]
+        houses = [house for house in message.get("houses", [])
+                  if house["home_village_id"] == village["id"]]
+        farms = [farm for farm in message.get("farms", [])
+                 if farm["home_village_id"] == village["id"]]
         villages.append({
             **village,
             "residents": len(residents),
@@ -207,6 +334,12 @@ def summarize(message):
             "present_npcs": len(present),
             "nearby_monsters": len(nearby_mobs),
             "resident_gold": sum(npc["gold"] for npc in residents),
+            "houses": len(houses),
+            "occupied_houses": sum(bool(house["owner_id"]) for house in houses),
+            "migrating_residents": sum(bool(npc.get("migration_village_id")) for npc in alive),
+            "farms": len(farms),
+            "ripe_farms": sum(farm["phase_code"] == 4 for farm in farms),
+            "farm_food": sum(farm["stored_food"] for farm in farms),
             "average_health_percent": (
                 sum(max(0, min(100, npc["health"] / npc["max_health"] * 100))
                     for npc in alive) / len(alive) if alive else None
@@ -217,7 +350,8 @@ def summarize(message):
         "inherited_npcs": sum(npc["inherited"] for npc in living),
         "monsters": len(monsters), "bosses": sum(mob["boss"] for mob in monsters),
         "gold": (message["player"]["gold"] + sum(npc["gold"] for npc in npcs)
-                 + sum(village["treasury"] for village in message["villages"])),
+                 + sum(village["treasury"] for village in message["villages"])
+                 + sum(letter["fee"] for letter in message.get("letters", []))),
         "villages": villages,
     }
 

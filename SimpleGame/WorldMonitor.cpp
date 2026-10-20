@@ -88,7 +88,15 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
         out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(i)) << ",\"name\":" << Quote(town.name)
             << ",\"x\":" << Number(town.x) << ",\"y\":" << Number(town.y) << ",\"food\":" << town.food
             << ",\"goods\":" << town.goods << ",\"treasury\":" << town.treasury
-            << ",\"alerts\":" << town.alerts << ",\"food_price\":" << town.Price() << "}";
+            << ",\"alerts\":" << town.alerts << ",\"food_price\":" << town.Price()
+            << ",\"knowledge\":" << Number(town.knowledge) << ",\"maintenance\":" << Number(town.maintenance)
+            << ",\"repair_count\":" << town.repairCount << ",\"radius\":" << TownRadius
+            << ",\"character\":" << Quote(town.character)
+            << ",\"leader_id\":" << Quote(town.leader ? std::to_string(town.leader) : "")
+            << ",\"average_morality\":" << Number(town.averageMorality)
+            << ",\"average_strength\":" << Number(town.averageStrength)
+            << ",\"average_intelligence\":" << Number(town.averageIntelligence)
+            << ",\"average_agility\":" << Number(town.averageAgility) << "}";
     }
     out << "],\"npcs\":[";
 
@@ -100,6 +108,15 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"profession\":" << Quote(std::wstring(JobName(npc.profession)))
             << ",\"profession_code\":" << static_cast<int>(npc.profession)
             << ",\"goal_code\":" << static_cast<int>(npc.goal)
+            << ",\"farm_id\":" << Quote(npc.farm >= 0 ? std::to_string(npc.farm) : "")
+            << ",\"house_id\":" << Quote(npc.house >= 0 ? std::to_string(npc.house) : "")
+            << ",\"migration_village_id\":"
+            << Quote(npc.migrationTown >= 0 ? std::to_string(npc.migrationTown) : "")
+            << ",\"assignment_village_id\":"
+            << Quote(npc.assignmentTown >= 0 ? std::to_string(npc.assignmentTown) : "")
+            << ",\"knowledge_cargo\":" << npc.knowledgeCargo
+            << ",\"unprocessed_goods\":" << npc.unprocessedGoods
+            << ",\"returning_to_market\":" << npc.returningToMarket
             << ",\"goal\":" << Quote(std::wstring(GoalName(npc.goal))) << ",\"x\":" << Number(npc.x)
             << ",\"y\":" << Number(npc.y) << ",\"health\":" << Number(npc.health)
             << ",\"max_health\":" << Number(npc.maxHealth) << ",\"alive\":" << npc.alive
@@ -114,9 +131,18 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"promise_target_id\":" << Quote(npc.promiseTarget ? std::to_string(npc.promiseTarget) : "")
             << ",\"recovery_seconds\":" << (std::max)(0.0, Number(npc.recovery))
             << ",\"memory_count\":" << npc.memories.size() << ",\"life_event_count\":" << npc.life.size()
-            << ",\"relationship_count\":" << npc.relations.size() << ",\"learning\":["
-            << Number(npc.learning[0]) << "," << Number(npc.learning[1]) << "," << Number(npc.learning[2])
-            << "],\"personality\":{"
+            << ",\"relationship_count\":" << npc.relations.size() << ",\"known_village_ids\":[";
+        bool firstKnown = true;
+        for (int town = 0; town < TownCount; ++town)
+        {
+            if (npc.knownTowns[town].known)
+            {
+                out << (firstKnown ? "" : ",") << Quote(std::to_string(town));
+                firstKnown = false;
+            }
+        }
+        out << "],\"learning\":[" << Number(npc.learning[0]) << "," << Number(npc.learning[1]) << ","
+            << Number(npc.learning[2]) << "],\"personality\":{"
             << "\"aggression\":" << Number(npc.personality.aggression)
             << ",\"empathy\":" << Number(npc.personality.empathy)
             << ",\"greed\":" << Number(npc.personality.greed)
@@ -140,6 +166,80 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
         out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(i)) << ",\"name\":" << Quote(site.name)
             << ",\"kind\":" << site.kind << ",\"x\":" << Number(site.x) << ",\"y\":" << Number(site.y)
             << ",\"stock\":" << Number(site.stock) << ",\"capacity\":" << Number(site.capacity) << "}";
+    }
+    out << "],\"farms\":[";
+    for (size_t i = 0; i < m_Farms.size(); ++i)
+    {
+        const auto& plot = m_Farms[i];
+        out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(i)) << ",\"name\":" << Quote(plot.name)
+            << ",\"owner_id\":" << Quote(plot.owner ? std::to_string(plot.owner) : "")
+            << ",\"home_village_id\":" << Quote(std::to_string(plot.town)) << ",\"x\":" << Number(plot.x)
+            << ",\"y\":" << Number(plot.y) << ",\"chunk_x\":" << ChunkAt(plot.x)
+            << ",\"chunk_y\":" << ChunkAt(plot.y) << ",\"phase_code\":" << static_cast<int>(plot.phase)
+            << ",\"phase\":" << Quote(std::wstring(CropName(plot.phase)))
+            << ",\"growth\":" << Number(plot.growth) << ",\"care\":" << Number(plot.care)
+            << ",\"stored_food\":" << plot.storedFood << ",\"capacity\":" << FarmPlot::Capacity
+            << ",\"harvests\":" << plot.harvests << "}";
+    }
+    out << "],\"houses\":[";
+    for (size_t i = 0; i < m_Houses.size(); ++i)
+    {
+        const auto& house = m_Houses[i];
+        out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(i))
+            << ",\"home_village_id\":" << Quote(std::to_string(house.town))
+            << ",\"owner_id\":" << Quote(house.owner ? std::to_string(house.owner) : "")
+            << ",\"reserved_for_id\":" << Quote(house.reservedFor ? std::to_string(house.reservedFor) : "")
+            << ",\"x\":" << Number(house.x) << ",\"y\":" << Number(house.y) << ",\"width\":" << house.width
+            << ",\"depth\":" << house.depth << ",\"facing\":" << house.facing << ",\"style\":" << house.style
+            << ",\"shared_walls\":" << house.sharedWalls << ",\"door_x\":" << Number(house.doorX)
+            << ",\"door_y\":" << Number(house.doorY) << "}";
+    }
+    out << "],\"village_paths\":[";
+    std::map<std::pair<int, Coord>, std::vector<Coord>> pathRows;
+    for (const auto& path : m_VillagePaths)
+    {
+        pathRows[{path.second, path.first.second}].push_back(path.first.first);
+    }
+    bool firstPath = true;
+    for (auto& row : pathRows)
+    {
+        auto& columns = row.second;
+        std::sort(columns.begin(), columns.end());
+        for (size_t i = 0; i < columns.size();)
+        {
+            const Coord begin = columns[i];
+            Coord end = begin;
+            while (++i < columns.size() && columns[i] == end + 1)
+            {
+                end = columns[i];
+            }
+            out << (firstPath ? "" : ",") << "{\"home_village_id\":" << Quote(std::to_string(row.first.first))
+                << ",\"x1\":" << begin + .5 << ",\"y1\":" << row.first.second + .5 << ",\"x2\":" << end + .5
+                << ",\"y2\":" << row.first.second + .5 << ",\"width\":1}";
+            firstPath = false;
+        }
+    }
+    out << "],\"roads\":[";
+    for (size_t i = 0; i < m_Roads.size(); ++i)
+    {
+        out << (i ? "," : "") << "{\"from_village_id\":" << Quote(std::to_string(m_Roads[i].first))
+            << ",\"to_village_id\":" << Quote(std::to_string(m_Roads[i].second)) << "}";
+    }
+    out << "],\"letters\":[";
+    for (size_t i = 0; i < m_Messages.size(); ++i)
+    {
+        const auto& letter = m_Messages[i];
+        const auto* carrier = !letter.delivered ? Npc(letter.carrier) : nullptr;
+        out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(letter.id))
+            << ",\"origin_village_id\":" << Quote(std::to_string(letter.origin))
+            << ",\"destination_village_id\":" << Quote(std::to_string(letter.destination))
+            << ",\"carrier_id\":" << Quote(letter.carrier ? std::to_string(letter.carrier) : "")
+            << ",\"subject_id\":" << Quote(letter.subject ? std::to_string(letter.subject) : "")
+            << ",\"kind\":" << letter.kind << ",\"fee\":" << letter.fee
+            << ",\"delivered\":" << letter.delivered << ",\"created_seconds\":" << Number(letter.created)
+            << ",\"expires_seconds\":" << Number(letter.expires)
+            << ",\"x\":" << Number(carrier ? carrier->x : letter.x)
+            << ",\"y\":" << Number(carrier ? carrier->y : letter.y) << "}";
     }
     out << "],\"news\":[";
     for (size_t i = 0; i < m_SocietyNews.size() && i < 12; ++i)

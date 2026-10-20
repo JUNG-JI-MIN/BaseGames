@@ -193,6 +193,12 @@
     <ClCompile Include="WorldSociety.cpp" />
     <ClCompile Include="WorldSocietyPlayer.cpp" />
     <ClCompile Include="WorldSocietyRendering.cpp" />
+    <ClCompile Include="WorldVillage.cpp" />
+    <ClCompile Include="WorldSettlements.cpp" />
+    <ClCompile Include="WorldNavigation.cpp" />
+    <ClCompile Include="WorldVillageLayout.cpp" />
+    <ClCompile Include="WorldSettlementRendering.cpp" />
+    <ClCompile Include="WorldVillageRendering.cpp" />
     <ClCompile Include="WorldMonitor.cpp" />
     <ClCompile Include="MonitorClient.cpp" />
     <ClCompile Include="SimpleGame.cpp" />

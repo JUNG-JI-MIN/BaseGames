@@ -59,10 +59,24 @@ void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& tr
             }
         },
         tint);
+    if (npc.returningToMarket && (npc.food > 2 || npc.goods > 0))
+    {
+        r.DrawCachedMesh(
+            "village/carried-sack/v1",
+            p,
+            scale,
+            [&]()
+            {
+                r.Ellipse({-13, -22}, 8, 11, {.62f, .47f, .28f, 1});
+                r.Rect(-18, -33, 10, 3, {.35f, .26f, .16f, 1});
+            },
+            tint);
+    }
 }
 
 void World::SyncSocietyScene(Renderer& renderer)
 {
+    SyncVillageScene(renderer);
     PlaceActor("world/society", "world", ActorLayer::Object, {});
     for (const auto& npc : m_Npcs)
     {
@@ -107,7 +121,8 @@ void World::SyncSocietyScene(Renderer& renderer)
                        const Point2 label = Project(at.x, at.y, at.height, r);
                        const bool selected = id == m_SelectedNpc;
                        const Color ink = selected ? Color{1, .83f, .40f, 1} : Color{.88f, .88f, .79f, 1};
-                       std::wstring caption = person->name + (person->inherited ? L" ◆" : L"");
+                       std::wstring caption = person->name + (person->inherited ? L" ◆" : L"") +
+                                              (m_Towns[person->home].leader == id ? L" [이장]" : L"");
                        if (!person->alive)
                        {
                            caption += person->essential ? L" (치료 중)" : L" (사망)";
@@ -133,7 +148,7 @@ void World::SyncSocietyScene(Renderer& renderer)
                        }
                    });
     }
-    for (int i = 0; i < 2; ++i)
+    for (int i = 0; i < TownCount; ++i)
     {
         const auto& town = m_Towns[i];
         PlaceActor("world/society/town/" + std::to_string(i),
@@ -284,7 +299,7 @@ void World::DrawSocietyUI(Renderer& r) const
          m_PK ? L"PK 켜짐 · F 주민 공격" : L"PK 꺼짐 · K 전환",
          m_PK ? Color{.96f, .44f, .34f, 1} : paper,
          15);
-    text(832, 112, L"야외 몬스터 자동 사격\nN 관찰판 · J 삶의 기록", muted, 14, 240);
+    text(832, 112, L"야외 자동 사격 · 시장 B 편지\nN 관찰판 · J 삶의 기록", muted, 14, 240);
 
     const SocietyNpc* selected = Npc(m_SelectedNpc);
     if (selected && std::hypot(selected->x - m_PlayerX, selected->y - m_PlayerY) < 10)
@@ -357,7 +372,7 @@ void World::DrawSocietyUI(Renderer& r) const
         }
         text(120,
              447,
-             L"길 안내  잔등(4,3) · 쉼터(-20,3) · 밭(9,8)/(-15,8) · 사냥(14,11)/(-27,11) · 유적(18,-8)",
+             L"도로: 잔등에서 동·서·남·북 96타일마다 이웃 마을. 시장 우편함 B · 주민마다 개인 집.",
              gold,
              13);
         text(120,

@@ -27,7 +27,14 @@ enum class NpcGoal
     Raid,
     Flee,
     Report,
-    Deliver
+    Deliver,
+    Procure,
+    Supply,
+    Teach,
+    Maintain,
+    Process,
+    Courier,
+    Migrate
 };
 enum class KnowledgeSource
 {
@@ -58,6 +65,12 @@ struct NpcMemory
     std::wstring description;
 };
 
+struct TownKnowledge
+{
+    bool known = false;
+    float morality = 0, strength = 0, intelligence = 0, agility = 0, maintenance = 0;
+};
+
 struct SocietyNpc
 {
     int id = 0;
@@ -66,6 +79,16 @@ struct SocietyNpc
     Personality personality;
     NpcGoal goal = NpcGoal::Rest;
     int home = 0, destinationTown = 0, target = 0;
+    int farm = -1;
+    int house = -1, migrationTown = -1, reservedHouse = -1, assignmentTown = -1;
+    float migrationIn = 90;
+    std::deque<unsigned int> readMessages;
+    std::array<TownKnowledge, 7> knownTowns;
+    unsigned int supplierCursor = 0, patrolCursor = 0;
+    int repairCorner = 0, knowledgeCargo = 0, unprocessedGoods = 0;
+    float supplierWait = 0, lodgeWait = 0;
+    bool returningToMarket = false;
+    bool assignmentHunted = false;
     double x = 0, y = 0, destinationX = 0, destinationY = 0;
     float health = 80, maxHealth = 80, fatigue = 0, hunger = 10;
     float strength = 5, agility = 5, intelligence = 5, insight = 0;
@@ -107,11 +130,38 @@ struct Settlement
     int food = 35, treasury = 180;
     int alerts = 0, goods = 0;
     float alertTime = 0;
+    float knowledge = 0, maintenance = 55;
+    int repairCount = 0;
+    std::wstring character;
+    int specialty = 0, leader = 0, residents = 0;
+    float idealMorality = 0, averageMorality = 0;
+    float averageStrength = 0, averageIntelligence = 0, averageAgility = 0;
+    int fieldSite = -1, huntSite = -1, ruinSite = -1;
 
     int Price() const
     {
         return food < 12 ? 6 : (food < 25 ? 4 : 2);
     }
+};
+
+enum class CropPhase
+{
+    Planned,
+    Tilled,
+    Sown,
+    Growing,
+    Ripe
+};
+
+struct FarmPlot
+{
+    static constexpr int Capacity = 36;
+    int owner = 0, town = 0;
+    std::wstring name;
+    double x = 0, y = 0;
+    CropPhase phase = CropPhase::Planned;
+    int buildWork = 0, storedFood = 0, harvests = 0;
+    float growth = 0, care = 0;
 };
 
 struct ResourceSite
@@ -120,4 +170,22 @@ struct ResourceSite
     double x = 0, y = 0;
     int kind = 0; // 0: field, 1: hunting ground, 2: ruins.
     float stock = 12, capacity = 12;
+};
+
+struct NpcHouse
+{
+    int town = 0, owner = 0, reservedFor = 0;
+    double x = 0, y = 0;
+    int width = 1, depth = 1, facing = 0, style = 0, sharedWalls = 0;
+    double doorX = 0, doorY = 0;
+};
+
+struct TownMessage
+{
+    unsigned int id = 0;
+    int origin = 0, destination = 0, author = 0, carrier = 0;
+    int kind = 0, subject = 0, fee = 0, workers = 0;
+    double created = 0, expires = 0, evidenceTime = 0, x = 0, y = 0;
+    bool delivered = false;
+    TownKnowledge information;
 };

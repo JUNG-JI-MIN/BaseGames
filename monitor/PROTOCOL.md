@@ -50,12 +50,15 @@ villages의 각 요소:
 - id, name: 문자열.
 - x, y: 숫자.
 - food, goods, treasury, alerts, food_price: 0 이상 정수.
+- 선택: knowledge, maintenance는 0~100 숫자, repair_count는 0 이상 정수.
 
 npcs의 각 요소:
 
 - id, name, home_village_id, profession, goal, emotion: 문자열.
 - 선택: profession_code 정수 0~5 (농부/상인/경비병/사냥꾼/학자/도적).
-- 선택: goal_code 정수 0~9 (휴식/경작/사냥/거래/연구/순찰/약탈/도주/신고/전달).
+- 선택: goal_code 정수 0~16. 0~9는 휴식/경작/사냥/거래/연구/순찰/약탈/도주/신고/전달,
+  10~14는 생산지 매입/시장 납품/주민 교육/주택 보수/전리품 손질·판매 대기,
+  15는 편지·의뢰 운송, 16은 마을 이주.
   게임은 이 코드도 전송한다. 다른 시스템은 화면 표시 문자열보다 버전별 코드를 기준으로 해석한다.
 - x, y, health, max_health: 숫자. max_health는 양수.
 - alive, inherited, retired, essential: boolean.
@@ -67,6 +70,24 @@ npcs의 각 요소:
 - 선택: target_id, promise_target_id는 ID 또는 빈 문자열.
 - 선택: learning은 힘/지능/민첩 순서의 0 이상 숫자 3개.
 - 선택: personality는 aggression/empathy/greed/caution/loyalty/curiosity의 0 이상 숫자 객체.
+- 선택: farm_id는 같은 메시지의 본인 소유 밭 ID 또는 빈 문자열.
+- 선택: knowledge_cargo, unprocessed_goods는 0 이상 정수, returning_to_market은 boolean.
+
+선택 배열 farms의 각 요소 (최대 2,000개):
+
+- id, name, owner_id, home_village_id, phase: 문자열. owner_id는 NPC 또는 빈 문자열(이주 후 빈 밭)을 참조하고
+  home_village_id는 소유자와 같은 마을을 참조한다. 한 NPC는 한 밭만 소유한다.
+- x, y: 중심 좌표. chunk_x, chunk_y: 정수 청크 좌표. 현재 게임은 8×8타일 청크를 사용한다.
+- phase_code: 0 터, 1 개간 완료, 2 파종, 3 성장, 4 수확 가능.
+- growth, care: 0~1 숫자.
+- stored_food, harvests: 0 이상 정수. capacity: 양의 정수.
+  stored_food는 capacity 이하여야 한다.
+
+farms 및 새 선택 필드를 생략한 기존 v1 메시지도 수신한다.
+다만 비어 있지 않은 npc.farm_id를 보내면 대응하는 farms 항목도 필요하다.
+밭 창고 식량은 villages의 시장 재고에 합산하지 않는다.
+소유자가 죽거나 은퇴해도 밭 ID와 재고는 해당 세션에서 유지된다.
+새 목표 코드가 추가됐으므로 새 게임을 실행하기 전에 수신 서버를 재시작해야 한다.
 
 monsters의 각 요소:
 
@@ -116,10 +137,51 @@ GET /api/state:
 - worlds: world_id, active, age_seconds, received_at_ms, snapshot, summary 배열.
 - summary: npcs, alive_npcs, down_npcs, inherited_npcs, monsters, bosses, gold, villages.
 - summary.villages: 원래 마을 값 + residents, living_residents, present_npcs,
-  nearby_monsters, resident_gold, average_health_percent.
+  nearby_monsters, resident_gold, average_health_percent, farms, ripe_farms, farm_food.
 - 생존 소속 주민이 없으면 average_health_percent는 null.
 - server_time_ms, accepted, rejected, events, stale_seconds: 수신 상태 표시용.
 
 실제 하나의 월드로 합치는 단계에서는 world.delta / entity.transfer / economy.transaction 같은
 별도 명령·이벤트 프로토콜과 영속적 전역 ID, 권한, 충돌 정책을 설계해야 한다.
 v1 snapshot을 그대로 게임 상태 덮어쓰기 명령으로 사용하지 않는다.
+
+## 일곱 마을 확장 선택 필드 (2026-10-20)
+
+기존 v1 필수 항목을 유지하며 아래 항목은 생략할 수 있다.
+새 게임과 함께 수신 서버도 재시작한다.
+
+- villages: radius(1~1024), character(문자열), leader_id(NPC ID 또는 빈 문자열),
+  average_morality(-100~100), average_strength/intelligence/agility(0 이상 숫자).
+  이장 ID는 해당 마을 소속 NPC를 참조한다. 평균은 게임의 살아 있는 비은퇴 주민 기준이며
+  주기적으로 갱신된다. 서버가 매 스냅샷 집계하는 생존 주민 수와 갱신 시점이 다를 수 있다.
+- npcs: house_id(소유 주택 ID 또는 빈 문자열), migration_village_id/assignment_village_id
+  (존재하는 마을 ID 또는 빈 문자열), known_village_ids(알고 있는 마을 ID 배열).
+- houses: 최대 2,000개. id, home_village_id, owner_id, reserved_for_id, x, y.
+  소유자와 예약자는 NPC ID 또는 빈 문자열이다. 소유자의 마을이 일치해야 하고,
+  한 사람이 여러 집을 소유하거나 입주 중인 집을 별도 예약할 수 없다.
+- roads: 최대 512개. from_village_id, to_village_id는 서로 다른 실제 마을 ID.
+- letters: 최대 256개. id, origin_village_id, destination_village_id, carrier_id,
+  subject_id, kind(0 편지, 1 수배서, 2 사냥 지원), fee(보관 운임),
+  delivered(boolean), created_seconds, expires_seconds, x, y.
+  운반자는 NPC ID 또는 빈 문자열, 대상은 ID 또는 빈 문자열이다.
+  출발/도착 마을은 달라야 하며 도착한 편지는 fee=0이다.
+  x/y는 운반 중이면 운반자 좌표, 대기·분실·도착 상태면 현장 좌표다.
+
+summary.villages에 houses, occupied_houses, migrating_residents를 추가한다.
+마을 체류·주변 몬스터 집계는 radius를 사용하고 생략한 기존 메시지는 반경 6을 사용한다.
+summary.gold는 플레이어+NPC+모든 마을 금고+letters.fee 합계다.
+우편 접수 시 금고에서 빠진 운임을 누락하거나 두 번 집계하지 않는다.
+
+## 절차적 배치·지도 선택 필드 (2026-10-20)
+
+houses에 width/depth(1~8 정수), facing(0~3), style(0~5), shared_walls(0~15),
+door_x/door_y(좌표)를 선택적으로 추가한다.
+width/depth는 중심 x/y 주변의 실제 타일 점유 크기다. 생략하면 지도는 1×1을 사용한다.
+facing과 shared_walls 비트 순서는 +x, +y, −x, −y다.
+
+village_paths: 최대 4,096개 선택 배열.
+각 항목은 home_village_id, x1, y1, x2, y2, width를 갖는다.
+home_village_id는 마을을 참조하고 좌표는 숫자, width는 0.1~8 숫자다.
+y1=y2이고 0≤x2−x1≤64인 가로 타일 구간만 받는다.
+게임은 각 타일 중심 좌표와 width=1을 보내며 지도는 구간 양 끝에 반 타일을 포함한다.
+구간 배열을 생략한 이전 v1 메시지도 계속 수신한다.

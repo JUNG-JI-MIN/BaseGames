@@ -77,7 +77,7 @@ function renderMetrics(worlds)
         ["살아 있는 NPC", total("alive_npcs"), "전체 " + fmt(total("npcs")) + " · 쓰러짐 " + fmt(total("down_npcs"))],
         ["계승 NPC", total("inherited_npcs"), "살아 있는 계승 인물"],
         ["로딩된 몬스터", total("monsters"), "보스 " + fmt(total("bosses")) + " 포함"],
-        ["전체 금화", total("gold"), "플레이어 + 주민 + 마을 금고"],
+        ["전체 금화", total("gold"), "플레이어 + 주민 + 마을 금고 + 우편 운임"],
     ];
     $("metrics").replaceChildren();
     for (const [label, value, note] of metrics)
@@ -128,19 +128,87 @@ function renderVillages(worlds)
         {
             count++;
             const row = node("tr");
-            cell(row, village.name, world.world_id + " / #" + village.id);
+            cell(row, village.name, world.world_id + " / #" + village.id +
+                " · (" + fmt(village.x, 1) + ", " + fmt(village.y, 1) + ")");
+            const leader = world.snapshot.npcs.find((npc) => npc.id === village.leader_id);
+            cell(row, village.character || "—", leader ? "이장 " + leader.name : "이장 정보 없음");
+            cell(row, fmt(village.average_morality, 1),
+                [village.average_strength, village.average_intelligence, village.average_agility]
+                    .map((value) => fmt(value, 1)).join(" / "));
+            cell(row, fmt(village.occupied_houses) + " / " + fmt(village.houses),
+                "이주 중 " + fmt(village.migrating_residents));
             cell(row, fmt(village.living_residents) + " / " + fmt(village.residents));
             cell(row, fmt(village.present_npcs));
             cell(row, village.average_health_percent === null ? "—" : fmt(village.average_health_percent) + "%");
             cell(row, fmt(village.treasury) + " / " + fmt(village.resident_gold));
             cell(row, fmt(village.food) + " / " + fmt(village.goods));
+            cell(row, fmt(village.maintenance, 1) + " / " + fmt(village.knowledge, 1));
+            cell(row, fmt(village.farms) + " / " + fmt(village.farm_food),
+                "수확 가능 " + fmt(village.ripe_farms));
             cell(row, fmt(village.food_price) + " 금");
             const danger = cell(row, fmt(village.alerts) + " / " + fmt(village.nearby_monsters));
             if (village.alerts || village.nearby_monsters) danger.classList.add("warn");
             body.append(row);
         }
     }
-    if (!count) nothing(body, 8, "표시할 마을 상태가 없습니다.");
+    if (!count) nothing(body, 13, "표시할 마을 상태가 없습니다.");
+}
+
+function renderLetters(worlds)
+{
+    const body = $("letters");
+    body.replaceChildren();
+    let count = 0;
+    for (const world of worlds)
+    {
+        const villages = new Map(world.snapshot.villages.map((town) => [town.id, town.name]));
+        const people = new Map(world.snapshot.npcs.map((npc) => [npc.id, npc.name]));
+        for (const letter of (world.snapshot.letters || []).slice(-40).reverse())
+        {
+            count++;
+            const row = node("tr");
+            cell(row, world.world_id, "#" + letter.id);
+            cell(row, villages.get(letter.origin_village_id) + " → " +
+                villages.get(letter.destination_village_id));
+            cell(row, ["편지", "현상 수배", "사냥 지원"][letter.kind],
+                letter.subject_id ? "대상 #" + letter.subject_id : "");
+            cell(row, people.get(letter.carrier_id) || "배정 대기");
+            cell(row, letter.delivered ? "도착" : (letter.carrier_id ? "운반 중" : "현장 보관"),
+                fmt(letter.x, 1) + ", " + fmt(letter.y, 1));
+            cell(row, fmt(letter.fee));
+            body.append(row);
+        }
+    }
+    if (!count) nothing(body, 6, "수신된 우편·의뢰가 없습니다.");
+}
+
+function renderFarms(worlds)
+{
+    const body = $("farms");
+    body.replaceChildren();
+    let count = 0;
+    for (const world of worlds)
+    {
+        const owners = new Map(world.snapshot.npcs.map((npc) => [npc.id, npc]));
+        const villages = new Map(world.snapshot.villages.map((town) => [town.id, town.name]));
+        for (const farm of world.snapshot.farms || [])
+        {
+            count++;
+            const owner = owners.get(farm.owner_id);
+            const row = node("tr");
+            cell(row, farm.name, world.world_id + " / #" + farm.id);
+            cell(row, (owner?.name || farm.owner_id || "이주 후 빈 밭") + (owner ? " · " + status(owner) : ""),
+                villages.get(farm.home_village_id));
+            cell(row, fmt(farm.chunk_x) + ", " + fmt(farm.chunk_y),
+                fmt(farm.x, 1) + ", " + fmt(farm.y, 1));
+            cell(row, farm.phase);
+            cell(row, fmt(farm.growth * 100) + "% / " + fmt(farm.care * 100) + "%");
+            cell(row, fmt(farm.stored_food) + " / " + fmt(farm.capacity));
+            cell(row, fmt(farm.harvests));
+            body.append(row);
+        }
+    }
+    if (!count) nothing(body, 7, "수신된 밭이 없습니다. 이전 버전 월드는 밭 정보를 보내지 않습니다.");
 }
 
 function renderNpcs(worlds)
@@ -217,6 +285,8 @@ function renderDetail(worlds)
     }
     host.append(node("h3", npc.name + " · " + world.world_id + " / " + npc.id));
     const data = node("dl");
+    const home = (world.snapshot.houses || []).find((house) => house.id === npc.house_id);
+    const villageName = (id) => world.snapshot.villages.find((town) => town.id === id)?.name || "없음";
     const fields = [
         ["감정", npc.emotion], ["현재 상태", status(npc) + " · " + npc.goal],
         ["허기 / 피로", fmt(npc.hunger, 1) + " / " + fmt(npc.fatigue, 1)],
@@ -224,6 +294,14 @@ function renderDetail(worlds)
         ["성장 배율", Array.isArray(npc.learning) ? npc.learning.map((value) => fmt(value, 2)).join(" / ") : "—"],
         ["기억 / 관계", fmt(npc.memory_count) + " / " + fmt(npc.relationship_count) + " · 생애 기록 " + fmt(npc.life_event_count)],
         ["대상 / 약속", (npc.target_id || "없음") + " / " + (npc.promise_target_id || "없음")],
+        ["소유 밭", npc.farm_id || "없음"],
+        ["개인 주택", home ? "#" + home.id + " · (" + fmt(home.x, 1) + ", " + fmt(home.y, 1) + ")" : "없음"],
+        ["이주 목적지 / 사냥 의뢰", villageName(npc.migration_village_id) + " / " +
+            villageName(npc.assignment_village_id)],
+        ["알고 있는 마을", Array.isArray(npc.known_village_ids)
+            ? npc.known_village_ids.map(villageName).join(" · ") : "—"],
+        ["연구 자료 / 미손질 전리품", fmt(npc.knowledge_cargo) + " / " + fmt(npc.unprocessed_goods)],
+        ["시장 운반", npc.returning_to_market === undefined ? "—" : (npc.returning_to_market ? "운반 중" : "대기")],
         ["치료 남은 시간", fmt(npc.recovery_seconds, 1) + "초"],
         ["성향", npc.personality && typeof npc.personality === "object"
             ? Object.entries(npc.personality).map(([key, value]) => key + " " + fmt(value, 2)).join(" · ") : "—"],
@@ -262,11 +340,14 @@ function render()
 {
     syncWorldFilter();
     const worlds = selectedWorlds();
+    window.worldMap?.update(worlds);
     $("empty").hidden = worlds.length > 0;
     $("receiver-count").textContent = "수신 " + fmt(state.accepted) + " · 거절 " + fmt(state.rejected);
     renderMetrics(worlds);
     renderWorlds();
     renderVillages(worlds);
+    renderFarms(worlds);
+    renderLetters(worlds);
     renderNpcs(worlds);
     renderFeeds(worlds);
 }

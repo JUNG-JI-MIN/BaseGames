@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <utility>
 #include "Renderer.h"
@@ -25,6 +26,7 @@ public:
     void CycleNpc();
     void ToggleSociety();
     void WorkNearby();
+    void SendLetter();
     void SetSeed(std::uint64_t seed);
 
     std::uint64_t Seed() const
@@ -64,9 +66,45 @@ public:
 
 private:
     void InitializeSociety();
+    static constexpr int TownCount = 7;
+    static constexpr double TownRadius = 16;
+    void InitializeSettlements();
+    void GenerateVillageLayout(int town);
+    void DrawSettlementHouse(Renderer& renderer,
+                             const NpcHouse& house,
+                             const ActorTransform& transform,
+                             bool repaired) const;
+    void EnsureHome(SocietyNpc& npc);
+    int NearestTown(double x, double y) const;
+    int ActivitySite(const SocietyNpc& npc, int kind) const;
+    int VacantHouse(int town, int person = 0) const;
+    bool OnIntertownRoad(double x, double y) const;
+    std::vector<int> TownRoute(int start, int finish) const;
+    bool BuildNpcRoute(SocietyNpc& npc);
+    void UpdateRegion(float seconds);
+    void UpdateTownPolitics(float seconds);
+    float TownAffinity(const SocietyNpc& npc, int town) const;
+    void QueueTownMessage(
+        int origin, int destination, int kind, int subject = 0, int author = 0, double evidenceTime = 0);
+    void OfferRegionalGoals(SocietyNpc& npc,
+                            const std::function<void(NpcGoal, float, double, double, int)>& offer);
+    bool ExecuteRegionalActivity(SocietyNpc& npc);
+    void ReleaseMigration(SocietyNpc& npc);
     void UpdateSociety(float seconds);
     void StepNpc(SocietyNpc& npc, float seconds);
     void DecideNpc(SocietyNpc& npc);
+    void EnsureFarm(SocietyNpc& npc);
+    void UpdateVillageLife(float seconds);
+    void OfferVillageGoals(SocietyNpc& npc,
+                           const std::function<void(NpcGoal, float, double, double, int)>& offer);
+    std::pair<double, double> Workplace(int town, Profession job) const;
+    SocietyNpc* SupplierFor(const SocietyNpc& merchant);
+    bool ExecuteVillageActivity(SocietyNpc& npc);
+    void WorkFarm(SocietyNpc& npc);
+    void TradeAtProducer(SocietyNpc& merchant);
+    void SupplyMarket(SocietyNpc& npc);
+    void SyncVillageScene(Renderer& renderer);
+    static const wchar_t* CropName(CropPhase phase);
     std::pair<double, double> NpcRestPosition(const SocietyNpc& npc) const;
     bool MoveNpc(SocietyNpc& npc, float seconds);
     void Remember(SocietyNpc& npc, NpcMemory memory);
@@ -92,8 +130,14 @@ private:
     static const wchar_t* JobName(Profession job);
     static const wchar_t* GoalName(NpcGoal goal);
     std::vector<SocietyNpc> m_Npcs;
-    std::array<Settlement, 2> m_Towns;
+    std::array<Settlement, TownCount> m_Towns;
     std::vector<ResourceSite> m_Sites;
+    std::vector<FarmPlot> m_Farms;
+    std::vector<NpcHouse> m_Houses;
+    std::vector<std::pair<int, int>> m_Roads;
+    std::deque<TownMessage> m_Messages;
+    unsigned int m_NextMessageId = 1;
+    float m_RegionAccumulator = 0, m_PoliticsIn = 0, m_DispatchIn = 30;
     std::deque<std::wstring> m_SocietyNews;
     std::map<int, NpcRelationship> m_PlayerRelations;
     double m_SocietyTime = 0;
@@ -125,6 +169,9 @@ private:
     using Coord = std::int64_t;
     using Key = std::pair<Coord, Coord>;
     using Chunk = std::array<Tile, ChunkSize * ChunkSize>;
+    std::map<Key, int> m_HouseTiles, m_FarmChunks;
+    std::map<Key, int> m_VillagePaths;
+    std::string FarmTerrainKey(const Key& chunk) const;
     static Coord ChunkAt(double position);
     Tile Generate(Coord x, Coord y) const;
     std::uint64_t Hash(Coord x, Coord y) const;

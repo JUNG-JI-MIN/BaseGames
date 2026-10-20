@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Embers NPC appearance preset v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["appearance_key", "npc_name", "town_index", "source_runtime_id_snapshot", "source_profession_index", "source_profession", "part_indices", "status"],
+  "properties": {
+    "appearance_key": {"type": "string", "minLength": 1},
+    "npc_name": {"type": "string", "minLength": 1},
+    "town_index": {"type": "integer", "minimum": 0, "maximum": 1},
+    "source_runtime_id_snapshot": {"type": "integer", "minimum": 0},
+    "source_profession_index": {"type": "integer", "minimum": 0, "maximum": 5},
+    "source_profession": {"enum": ["Farmer", "Merchant", "Guard", "Hunter", "Scholar", "Bandit"]},
+    "status": {"const": "authored_proposal_not_runtime_applied"},
+    "part_indices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body", "head", "hair", "upper", "lower", "feet", "accessory", "skin", "hair_color", "cloth_color"],
+      "properties": {
+        "body": {"type": "integer", "minimum": 0, "maximum": 1},
+        "head": {"type": "integer", "minimum": 0, "maximum": 2},
+        "hair": {"type": "integer", "minimum": 0, "maximum": 4},
+        "upper": {"type": "integer", "minimum": 0, "maximum": 3},
+        "lower": {"type": "integer", "minimum": 0, "maximum": 1},
+        "feet": {"type": "integer", "minimum": 0, "maximum": 1},
+        "accessory": {"type": "integer", "minimum": 0, "maximum": 6},
+        "skin": {"type": "integer", "minimum": 0, "maximum": 2},
+        "hair_color": {"type": "integer", "minimum": 0, "maximum": 2},
+        "cloth_color": {"type": "integer", "minimum": 0, "maximum": 5}
+      }
+    }
+  }
+}

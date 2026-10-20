@@ -45,6 +45,48 @@ World::Tile World::Generate(Coord x, Coord y) const
     // Keep the existing chunk scale, but reserve connected, walkable settlement/work footprints.
     if (m_SocietyReady)
     {
+        const auto house = m_HouseTiles.find(Key(x, y));
+        if (house != m_HouseTiles.end())
+        {
+            tile.prop = Prop::House;
+            tile.road = false;
+            return tile;
+        }
+        const auto field = m_FarmChunks.find(Key(cx, cy));
+        if (field != m_FarmChunks.end())
+        {
+            const auto& plot = m_Farms[field->second];
+            const double dx = std::abs(x + .5 - plot.x), dy = std::abs(y + .5 - plot.y);
+            if (dx <= 2 && dy <= 2)
+            {
+                tile.road = dx > 1 || dy > 1;
+                return tile;
+            }
+        }
+        for (const auto& town : m_Towns)
+        {
+            const Coord tx = static_cast<Coord>(std::floor(town.x));
+            const Coord ty = static_cast<Coord>(std::floor(town.y));
+            if (std::abs(x - tx) <= TownRadius && std::abs(y - ty) <= TownRadius)
+            {
+                tile.road = m_VillagePaths.count(Key(x, y)) != 0;
+                if (x == tx - 1 && y == ty)
+                {
+                    tile.prop = Prop::Fire;
+                }
+                else if (!tile.road && std::abs(x - tx) + std::abs(y - ty) > 7 && hash % 37 == 0 &&
+                         (x - tx) % 3 == 0 && (y - ty) % 3 == 0)
+                {
+                    tile.prop = hash % 5 == 0 ? Prop::Rock : Prop::Tree;
+                }
+                return tile;
+            }
+        }
+        if (OnIntertownRoad(x + .5, y + .5))
+        {
+            tile.road = true;
+            return tile;
+        }
         for (const auto& site : m_Sites)
         {
             if (std::abs(x + .5 - site.x) <= 2 && std::abs(y + .5 - site.y) <= 2)
@@ -53,33 +95,10 @@ World::Tile World::Generate(Coord x, Coord y) const
                 return tile;
             }
         }
-        for (const auto& town : m_Towns)
-        {
-            const Coord tx = static_cast<Coord>(std::floor(town.x));
-            const Coord ty = static_cast<Coord>(std::floor(town.y));
-            if (std::abs(x - tx) <= 6 && std::abs(y - ty) <= 6)
-            {
-                tile.road = std::abs(x - tx) <= 2 || std::abs(y - ty) <= 2;
-                if (std::abs(x - tx) == 4 && std::abs(y - ty) == 4)
-                {
-                    tile.prop = Prop::House;
-                }
-                if (x == tx - 1 && y == ty)
-                {
-                    tile.prop = Prop::Fire;
-                }
-                return tile;
-            }
-        }
-        if (x >= -29 && x <= 24 && (y == 3 || y == 4))
-        {
-            tile.road = true;
-            return tile;
-        }
     }
 
     // A guaranteed clearing for the boss, joined to the global road network.
-    if (x >= 14 && x <= 23 && y >= -1 && y <= 8)
+    if (x >= 32 && x <= 41 && y >= -25 && y <= -16)
     {
         tile.road = true;
         return tile;
@@ -183,22 +202,25 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
         screenX = screenY = 0;
     }
     const double oldX = m_PlayerX, oldY = m_PlayerY;
-    // Inverse isometric projection: input directions follow screen directions.
-    double dx = screenX + screenY * 2.0;
-    double dy = -screenX + screenY * 2.0;
-    const double length = std::sqrt(dx * dx + dy * dy);
+    // Normalize in screen space before the inverse projection, preserving equal pixel speed on both axes.
+    const double length = std::hypot(screenX, screenY);
     if (length > 0)
     {
-        const float speed = m_Player.stamina < 10 ? 1.8f : 3.2f;
-        dx *= seconds * speed / length;
-        dy *= seconds * speed / length;
-        if (CanStand(m_PlayerX + dx, m_PlayerY))
+        const double speed = (m_Player.stamina < 10 ? 2.7 : 4.8) / std::sqrt(2.0);
+        const double dx = (screenX + screenY * 2.0) / length * seconds * speed;
+        const double dy = (-screenX + screenY * 2.0) / length * seconds * speed;
+        const int steps =
+            (std::max)(1, static_cast<int>(std::ceil((std::max)(std::abs(dx), std::abs(dy)) / .12)));
+        for (int step = 0; step < steps; ++step)
         {
-            m_PlayerX += dx;
-        }
-        if (CanStand(m_PlayerX, m_PlayerY + dy))
-        {
-            m_PlayerY += dy;
+            if (CanStand(m_PlayerX + dx / steps, m_PlayerY))
+            {
+                m_PlayerX += dx / steps;
+            }
+            if (CanStand(m_PlayerX, m_PlayerY + dy / steps))
+            {
+                m_PlayerY += dy / steps;
+            }
         }
     }
     const double distance = std::hypot(m_PlayerX - oldX, m_PlayerY - oldY);
