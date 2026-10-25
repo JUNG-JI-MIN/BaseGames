@@ -1,0 +1,258 @@
+[
+  {
+    "actor": "Wolf",
+    "display_name": "늑대",
+    "motion": "Walk",
+    "gif": "previews/MOB_Wolf_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 29
+  },
+  {
+    "actor": "Wolf",
+    "display_name": "늑대",
+    "motion": "Run",
+    "gif": "previews/MOB_Wolf_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 14
+  },
+  {
+    "actor": "Wolf",
+    "display_name": "늑대",
+    "motion": "Jump",
+    "gif": "previews/MOB_Wolf_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Wolf",
+    "display_name": "늑대",
+    "motion": "Turn",
+    "gif": "previews/MOB_Wolf_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Bear",
+    "display_name": "곰",
+    "motion": "Walk",
+    "gif": "previews/MOB_Bear_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 35
+  },
+  {
+    "actor": "Bear",
+    "display_name": "곰",
+    "motion": "Run",
+    "gif": "previews/MOB_Bear_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 18
+  },
+  {
+    "actor": "Bear",
+    "display_name": "곰",
+    "motion": "Jump",
+    "gif": "previews/MOB_Bear_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Bear",
+    "display_name": "곰",
+    "motion": "Turn",
+    "gif": "previews/MOB_Bear_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Boar",
+    "display_name": "멧돼지",
+    "motion": "Walk",
+    "gif": "previews/MOB_Boar_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 27
+  },
+  {
+    "actor": "Boar",
+    "display_name": "멧돼지",
+    "motion": "Run",
+    "gif": "previews/MOB_Boar_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 14
+  },
+  {
+    "actor": "Boar",
+    "display_name": "멧돼지",
+    "motion": "Jump",
+    "gif": "previews/MOB_Boar_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Boar",
+    "display_name": "멧돼지",
+    "motion": "Turn",
+    "gif": "previews/MOB_Boar_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Deer",
+    "display_name": "사슴",
+    "motion": "Walk",
+    "gif": "previews/MOB_Deer_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 29
+  },
+  {
+    "actor": "Deer",
+    "display_name": "사슴",
+    "motion": "Run",
+    "gif": "previews/MOB_Deer_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 14
+  },
+  {
+    "actor": "Deer",
+    "display_name": "사슴",
+    "motion": "Jump",
+    "gif": "previews/MOB_Deer_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Deer",
+    "display_name": "사슴",
+    "motion": "Turn",
+    "gif": "previews/MOB_Deer_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Rabbit",
+    "display_name": "토끼",
+    "motion": "Walk",
+    "gif": "previews/MOB_Rabbit_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 22
+  },
+  {
+    "actor": "Rabbit",
+    "display_name": "토끼",
+    "motion": "Run",
+    "gif": "previews/MOB_Rabbit_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 12
+  },
+  {
+    "actor": "Rabbit",
+    "display_name": "토끼",
+    "motion": "Jump",
+    "gif": "previews/MOB_Rabbit_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Rabbit",
+    "display_name": "토끼",
+    "motion": "Turn",
+    "gif": "previews/MOB_Rabbit_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Goat",
+    "display_name": "들염소",
+    "motion": "Walk",
+    "gif": "previews/MOB_Goat_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 26
+  },
+  {
+    "actor": "Goat",
+    "display_name": "들염소",
+    "motion": "Run",
+    "gif": "previews/MOB_Goat_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 14
+  },
+  {
+    "actor": "Goat",
+    "display_name": "들염소",
+    "motion": "Jump",
+    "gif": "previews/MOB_Goat_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Goat",
+    "display_name": "들염소",
+    "motion": "Turn",
+    "gif": "previews/MOB_Goat_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "Fox",
+    "display_name": "여우",
+    "motion": "Walk",
+    "gif": "previews/MOB_Fox_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 26
+  },
+  {
+    "actor": "Fox",
+    "display_name": "여우",
+    "motion": "Run",
+    "gif": "previews/MOB_Fox_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 13
+  },
+  {
+    "actor": "Fox",
+    "display_name": "여우",
+    "motion": "Jump",
+    "gif": "previews/MOB_Fox_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "Fox",
+    "display_name": "여우",
+    "motion": "Turn",
+    "gif": "previews/MOB_Fox_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 86
+  },
+  {
+    "actor": "NPC",
+    "display_name": "논페이스 NPC",
+    "motion": "Walk",
+    "gif": "previews/NPC_Walk.gif",
+    "preview_fps": 24,
+    "frame_count": 24
+  },
+  {
+    "actor": "NPC",
+    "display_name": "논페이스 NPC",
+    "motion": "Run",
+    "gif": "previews/NPC_Run.gif",
+    "preview_fps": 24,
+    "frame_count": 16
+  },
+  {
+    "actor": "NPC",
+    "display_name": "논페이스 NPC",
+    "motion": "Jump",
+    "gif": "previews/NPC_Jump.gif",
+    "preview_fps": 24,
+    "frame_count": 31
+  },
+  {
+    "actor": "NPC",
+    "display_name": "논페이스 NPC",
+    "motion": "Turn",
+    "gif": "previews/NPC_Turn.gif",
+    "preview_fps": 24,
+    "frame_count": 48
+  }
+]

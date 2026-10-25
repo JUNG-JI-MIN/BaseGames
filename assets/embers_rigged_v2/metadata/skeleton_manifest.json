@@ -1,0 +1,769 @@
+{
+  "units": "meters",
+  "blender_up": "+Z",
+  "blender_forward": "-Y",
+  "glb_up": "+Y",
+  "glb_forward": "+Z",
+  "skeletons": [
+    {
+      "asset_file": "mobs/MOB_Bear_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Bear_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Boar_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Boar_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Deer_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Deer_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Fox_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Fox_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Goat_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Goat_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Rabbit_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Rabbit_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "mobs/MOB_Wolf_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_MOB_Wolf_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "ear.L",
+          "parent": "head"
+        },
+        {
+          "name": "ear.R",
+          "parent": "head"
+        },
+        {
+          "name": "FL.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FL.lower",
+          "parent": "FL.upper"
+        },
+        {
+          "name": "FL.foot",
+          "parent": "FL.lower"
+        },
+        {
+          "name": "FR.upper",
+          "parent": "chest"
+        },
+        {
+          "name": "FR.lower",
+          "parent": "FR.upper"
+        },
+        {
+          "name": "FR.foot",
+          "parent": "FR.lower"
+        },
+        {
+          "name": "HL.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HL.lower",
+          "parent": "HL.upper"
+        },
+        {
+          "name": "HL.foot",
+          "parent": "HL.lower"
+        },
+        {
+          "name": "HR.upper",
+          "parent": "pelvis"
+        },
+        {
+          "name": "HR.lower",
+          "parent": "HR.upper"
+        },
+        {
+          "name": "HR.foot",
+          "parent": "HR.lower"
+        },
+        {
+          "name": "tail.01",
+          "parent": "pelvis"
+        },
+        {
+          "name": "tail.02",
+          "parent": "tail.01"
+        }
+      ]
+    },
+    {
+      "asset_file": "npc/NPC_Reference_Animated.glb",
+      "joints": [
+        {
+          "name": "root",
+          "parent": "RIG_NPC_Shared_v2"
+        },
+        {
+          "name": "pelvis",
+          "parent": "root"
+        },
+        {
+          "name": "spine",
+          "parent": "pelvis"
+        },
+        {
+          "name": "chest",
+          "parent": "spine"
+        },
+        {
+          "name": "neck",
+          "parent": "chest"
+        },
+        {
+          "name": "head",
+          "parent": "neck"
+        },
+        {
+          "name": "hair.01",
+          "parent": "head"
+        },
+        {
+          "name": "hair.02",
+          "parent": "hair.01"
+        },
+        {
+          "name": "clavicle.L",
+          "parent": "chest"
+        },
+        {
+          "name": "upper_arm.L",
+          "parent": "clavicle.L"
+        },
+        {
+          "name": "forearm.L",
+          "parent": "upper_arm.L"
+        },
+        {
+          "name": "hand.L",
+          "parent": "forearm.L"
+        },
+        {
+          "name": "clavicle.R",
+          "parent": "chest"
+        },
+        {
+          "name": "upper_arm.R",
+          "parent": "clavicle.R"
+        },
+        {
+          "name": "forearm.R",
+          "parent": "upper_arm.R"
+        },
+        {
+          "name": "hand.R",
+          "parent": "forearm.R"
+        },
+        {
+          "name": "cape.01",
+          "parent": "chest"
+        },
+        {
+          "name": "cape.02",
+          "parent": "cape.01"
+        },
+        {
+          "name": "thigh.L",
+          "parent": "pelvis"
+        },
+        {
+          "name": "shin.L",
+          "parent": "thigh.L"
+        },
+        {
+          "name": "foot.L",
+          "parent": "shin.L"
+        },
+        {
+          "name": "toe.L",
+          "parent": "foot.L"
+        },
+        {
+          "name": "thigh.R",
+          "parent": "pelvis"
+        },
+        {
+          "name": "shin.R",
+          "parent": "thigh.R"
+        },
+        {
+          "name": "foot.R",
+          "parent": "shin.R"
+        },
+        {
+          "name": "toe.R",
+          "parent": "foot.R"
+        }
+      ]
+    }
+  ]
+}

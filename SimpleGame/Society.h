@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 #include "PlayerState.h"
+#include "AssetLibrary.h"
+#include <optional>
 
 enum class Profession
 {
@@ -75,6 +77,11 @@ struct SocietyNpc
 {
     int id = 0;
     std::wstring name;
+    // Resolve once; relocation never changes an NPC's authored appearance.
+    mutable std::optional<AssetAppearance> appearance;
+    int appearanceTown = 0;
+    bool animationMoving = false;
+    float animationFacing = 0;
     Profession profession = Profession::Farmer;
     Personality personality;
     NpcGoal goal = NpcGoal::Rest;

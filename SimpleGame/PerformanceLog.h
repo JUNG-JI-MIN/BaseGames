@@ -17,6 +17,8 @@ struct RenderFrameStats
     std::uint64_t residentMeshes = 0, residentBytes = 0;
     double buildMs = 0, cacheIoMs = 0, submitMs = 0;
     double sceneSyncMs = 0, sceneTraversalMs = 0;
+    std::uint64_t assetSubmissions = 0, animatedAssetSubmissions = 0, assetTriangles = 0;
+    double assetDrawMs = 0;
 };
 
 // Runtime data is stored beside the executable, separately for each launch.

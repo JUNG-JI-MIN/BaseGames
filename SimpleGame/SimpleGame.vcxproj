@@ -168,6 +168,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Renderer.h" />
+    <ClInclude Include="GltfAsset.h" />
+    <ClInclude Include="AssetLibrary.h" />
+    <ClInclude Include="Dependencies\cgltf\cgltf.h" />
+    <ClInclude Include="Dependencies\nlohmann\json.hpp" />
     <ClInclude Include="PerformanceLog.h" />
     <ClInclude Include="World.h" />
     <ClInclude Include="PlayerState.h" />
@@ -180,6 +184,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="GltfAsset.cpp" />
+    <ClCompile Include="AssetLibrary.cpp" />
+    <ClCompile Include="AssetRendering.cpp" />
     <ClCompile Include="RendererBatch.cpp" />
     <ClCompile Include="RendererMeshCache.cpp" />
     <ClCompile Include="PerformanceLog.cpp" />
@@ -223,6 +230,14 @@
     </ItemGroup>
     <MakeDir Directories="$(OutDir)Shaders" />
     <Copy SourceFiles="@(ShaderAsset)" DestinationFolder="$(OutDir)Shaders" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyRuntimeAssets" AfterTargets="Build">
+    <ItemGroup>
+      <RuntimeAsset Include="$(ProjectDir)..\assets\**\*.glb;$(ProjectDir)..\assets\**\*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RuntimeAsset)"
+          DestinationFiles="@(RuntimeAsset->'$(OutDir)assets\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

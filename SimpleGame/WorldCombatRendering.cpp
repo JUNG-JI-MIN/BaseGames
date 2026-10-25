@@ -81,36 +81,43 @@ void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float h
 
     const float s = m_Zoom * actorScale * (enemy.boss ? 2.2f : 1.f);
     const bool enraged = enemy.boss && enemy.health < enemy.maximumHealth * .5f;
-    r.DrawCachedMesh("enemy/" + std::to_string(enemy.boss) + "/" + std::to_string(enraged),
-                     p,
-                     s,
-                     [&]()
-                     {
-                         const Point2 p = {0, 0};
-                         const float s = 1;
-                         const Color body =
-                             enemy.boss ? Color{.32f, .28f, .31f, 1} : Color{.43f, .22f, .22f, 1};
-                         r.Quad({p.x - 10 * s, p.y},
-                                {p.x + 10 * s, p.y},
-                                {p.x + 7 * s, p.y - 26 * s},
-                                {p.x - 7 * s, p.y - 26 * s},
-                                body);
-                         r.Ellipse({p.x, p.y - 29 * s}, 7 * s, 7 * s, {.29f, .29f, .28f, 1});
-                         const Color eye = enraged ? Color{2.8f, .3f, .13f, 1} : Color{1.6f, .53f, .18f, 1};
-                         r.Rect(p.x - 4 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
-                         r.Rect(p.x + 1 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
-                         if (enemy.boss)
+    AssetDrawOptions options;
+    options.seconds = m_SocietyTime;
+    options.clip = "Walk";
+    if (!r.Assets().DrawRole(r, enemy.boss ? "enemy.boss" : "enemy.normal", p, s, options))
+    {
+        r.DrawCachedMesh("enemy/" + std::to_string(enemy.boss) + "/" + std::to_string(enraged),
+                         p,
+                         s,
+                         [&]()
                          {
-                             r.Triangle({p.x - 8 * s, p.y - 31 * s},
-                                        {p.x - 10 * s, p.y - 43 * s},
-                                        {p.x - 2 * s, p.y - 34 * s},
-                                        {.5f, .44f, .35f, 1});
-                             r.Triangle({p.x + 8 * s, p.y - 31 * s},
-                                        {p.x + 10 * s, p.y - 43 * s},
-                                        {p.x + 2 * s, p.y - 34 * s},
-                                        {.5f, .44f, .35f, 1});
-                         }
-                     });
+                             const Point2 p = {0, 0};
+                             const float s = 1;
+                             const Color body =
+                                 enemy.boss ? Color{.32f, .28f, .31f, 1} : Color{.43f, .22f, .22f, 1};
+                             r.Quad({p.x - 10 * s, p.y},
+                                    {p.x + 10 * s, p.y},
+                                    {p.x + 7 * s, p.y - 26 * s},
+                                    {p.x - 7 * s, p.y - 26 * s},
+                                    body);
+                             r.Ellipse({p.x, p.y - 29 * s}, 7 * s, 7 * s, {.29f, .29f, .28f, 1});
+                             const Color eye =
+                                 enraged ? Color{2.8f, .3f, .13f, 1} : Color{1.6f, .53f, .18f, 1};
+                             r.Rect(p.x - 4 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
+                             r.Rect(p.x + 1 * s, p.y - 31 * s, 3 * s, 2 * s, eye);
+                             if (enemy.boss)
+                             {
+                                 r.Triangle({p.x - 8 * s, p.y - 31 * s},
+                                            {p.x - 10 * s, p.y - 43 * s},
+                                            {p.x - 2 * s, p.y - 34 * s},
+                                            {.5f, .44f, .35f, 1});
+                                 r.Triangle({p.x + 8 * s, p.y - 31 * s},
+                                            {p.x + 10 * s, p.y - 43 * s},
+                                            {p.x + 2 * s, p.y - 34 * s},
+                                            {.5f, .44f, .35f, 1});
+                             }
+                         });
+    }
 
     r.Rect(p.x - 14 * s, p.y - 48 * s, 28 * s, 3 * s, {.08f, .09f, .09f, 1});
     r.Rect(p.x - 14 * s,

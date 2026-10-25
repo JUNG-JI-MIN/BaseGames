@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Renderer.h"
+#include "AssetLibrary.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

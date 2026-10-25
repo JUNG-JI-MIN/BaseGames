@@ -65,6 +65,8 @@ public:
     }
 
 private:
+    bool m_PlayerMoving = false;
+    float m_PlayerFacing = 0;
     void InitializeSociety();
     static constexpr int TownCount = 7;
     static constexpr double TownRadius = 16;

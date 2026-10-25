@@ -1,0 +1,686 @@
+{
+  "schema_version": 1,
+  "color_space": "linear sRGB",
+  "materials": [
+    {
+      "name": "MAT_Skin",
+      "base_color_rgba": [
+        0.47999998927116394,
+        0.30000001192092896,
+        0.20000000298023224,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Skin_Light",
+      "base_color_rgba": [
+        0.6800000071525574,
+        0.49000000953674316,
+        0.3499999940395355,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Skin_Deep",
+      "base_color_rgba": [
+        0.23000000417232513,
+        0.11500000208616257,
+        0.06499999761581421,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Skin_Medium",
+      "base_color_rgba": [
+        0.5099999904632568,
+        0.3199999928474426,
+        0.1899999976158142,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Hair",
+      "base_color_rgba": [
+        0.07500000298023224,
+        0.054999999701976776,
+        0.039000000804662704,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Hair_Ash",
+      "base_color_rgba": [
+        0.33000001311302185,
+        0.30000001192092896,
+        0.25,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Hair_Chestnut",
+      "base_color_rgba": [
+        0.23999999463558197,
+        0.10000000149011612,
+        0.04500000178813934,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth",
+      "base_color_rgba": [
+        0.23000000417232513,
+        0.2800000011920929,
+        0.2199999988079071,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth_Rust",
+      "base_color_rgba": [
+        0.3400000035762787,
+        0.13500000536441803,
+        0.08500000089406967,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth_Slate",
+      "base_color_rgba": [
+        0.15000000596046448,
+        0.23000000417232513,
+        0.2800000011920929,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth_Ochre",
+      "base_color_rgba": [
+        0.4399999976158142,
+        0.3100000023841858,
+        0.11999999731779099,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth_Linen",
+      "base_color_rgba": [
+        0.5299999713897705,
+        0.49000000953674316,
+        0.3700000047683716,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Cloth_Plum",
+      "base_color_rgba": [
+        0.25999999046325684,
+        0.17000000178813934,
+        0.23999999463558197,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Linen",
+      "base_color_rgba": [
+        0.47999998927116394,
+        0.46000000834465027,
+        0.3700000047683716,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Leather",
+      "base_color_rgba": [
+        0.1599999964237213,
+        0.0949999988079071,
+        0.05000000074505806,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_LeatherEdge",
+      "base_color_rgba": [
+        0.28999999165534973,
+        0.18000000715255737,
+        0.09000000357627869,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Iron",
+      "base_color_rgba": [
+        0.1899999976158142,
+        0.23000000417232513,
+        0.25,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.6499999761581421,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_IronEdge",
+      "base_color_rgba": [
+        0.3700000047683716,
+        0.4000000059604645,
+        0.4000000059604645,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.6499999761581421,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Brass",
+      "base_color_rgba": [
+        0.5199999809265137,
+        0.3400000035762787,
+        0.11999999731779099,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.6499999761581421,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_EyeWhite",
+      "base_color_rgba": [
+        0.699999988079071,
+        0.6600000262260437,
+        0.550000011920929,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_EyeDark",
+      "base_color_rgba": [
+        0.02800000086426735,
+        0.02500000037252903,
+        0.020999999716877937,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Mouth",
+      "base_color_rgba": [
+        0.23000000417232513,
+        0.0949999988079071,
+        0.06499999761581421,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Wood",
+      "base_color_rgba": [
+        0.2199999988079071,
+        0.14000000059604645,
+        0.07999999821186066,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_WoodLight",
+      "base_color_rgba": [
+        0.36000001430511475,
+        0.25,
+        0.14000000059604645,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Stone",
+      "base_color_rgba": [
+        0.30000001192092896,
+        0.3400000035762787,
+        0.33000001311302185,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_StoneLight",
+      "base_color_rgba": [
+        0.4300000071525574,
+        0.44999998807907104,
+        0.4099999964237213,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Plaster",
+      "base_color_rgba": [
+        0.5199999809265137,
+        0.49000000953674316,
+        0.38999998569488525,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Roof",
+      "base_color_rgba": [
+        0.1899999976158142,
+        0.25,
+        0.25999999046325684,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_RoofRust",
+      "base_color_rgba": [
+        0.30000001192092896,
+        0.18000000715255737,
+        0.11999999731779099,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Moss",
+      "base_color_rgba": [
+        0.17000000178813934,
+        0.23000000417232513,
+        0.12999999523162842,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Leaf",
+      "base_color_rgba": [
+        0.20000000298023224,
+        0.28999999165534973,
+        0.1599999964237213,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_LeafLight",
+      "base_color_rgba": [
+        0.30000001192092896,
+        0.3700000047683716,
+        0.1899999976158142,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Grass",
+      "base_color_rgba": [
+        0.30000001192092896,
+        0.3400000035762787,
+        0.18000000715255737,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Soil",
+      "base_color_rgba": [
+        0.1899999976158142,
+        0.14000000059604645,
+        0.09000000357627869,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Wheat",
+      "base_color_rgba": [
+        0.5600000023841858,
+        0.4300000071525574,
+        0.18000000715255737,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_GreenCrop",
+      "base_color_rgba": [
+        0.28999999165534973,
+        0.3799999952316284,
+        0.15000000596046448,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Page",
+      "base_color_rgba": [
+        0.6499999761581421,
+        0.5899999737739563,
+        0.4300000071525574,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Ash",
+      "base_color_rgba": [
+        0.10999999940395355,
+        0.12999999523162842,
+        0.12999999523162842,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Dark",
+      "base_color_rgba": [
+        0.054999999701976776,
+        0.07000000029802322,
+        0.06499999761581421,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission_strength": 0.0
+    },
+    {
+      "name": "MAT_Ember",
+      "base_color_rgba": [
+        0.9599999785423279,
+        0.38999998569488525,
+        0.06499999761581421,
+        1.0
+      ],
+      "roughness": 0.8500000238418579,
+      "metallic": 0.0,
+      "emissive_rgb": [
+        0.9599999785423279,
+        0.38999998569488525,
+        0.06499999761581421
+      ],
+      "emission_strength": 1.7999999523162842
+    }
+  ]
+}

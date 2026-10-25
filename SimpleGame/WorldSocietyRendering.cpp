@@ -30,35 +30,48 @@ void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& tr
         return;
     }
     const Color tint = npc.hitFlash > 0 ? Color{1.8f, .6f, .6f, 1} : Color{1, 1, 1, 1};
-    r.DrawCachedMesh(
-        "society/body/v1/" + std::to_string(job),
-        p,
-        scale,
-        [&]()
-        {
-            r.Rect(-7, -15, 5, 15, {.12f, .14f, .16f, 1});
-            r.Rect(2, -15, 5, 15, {.12f, .14f, .16f, 1});
-            r.Quad({-9, -35}, {9, -35}, {12, -12}, {-12, -12}, colors[job]);
-            r.Ellipse({0, -41}, 7, 8, {.70f, .57f, .44f, 1});
-            r.Ellipse({0, -46}, 9, 4, colors[job]);
-            if (job == 0 || job == 4)
+    if (!npc.appearance)
+    {
+        npc.appearance =
+            r.Assets().Appearance(npc.name, npc.appearanceTown, job, static_cast<unsigned int>(npc.id));
+    }
+    AssetDrawOptions options;
+    options.seconds = m_SocietyTime;
+    options.tint = {tint.r, tint.g, tint.b, tint.a};
+    options.clip = npc.animationMoving ? "Walk" : "Idle";
+    options.yaw = npc.animationFacing;
+    if (!r.Assets().DrawCharacter(r, *npc.appearance, p, scale, options))
+    {
+        r.DrawCachedMesh(
+            "society/body/v1/" + std::to_string(job),
+            p,
+            scale,
+            [&]()
             {
-                r.Rect(12, -35, 3, 33, {.53f, .41f, .25f, 1});
-            }
-            if (job == 2 || job == 5)
-            {
-                r.Rect(11, -30, 3, 25, {.72f, .74f, .71f, 1});
-            }
-            if (job == 1)
-            {
-                r.Rect(7, -26, 10, 13, {.37f, .27f, .16f, 1});
-            }
-            if (job == 3)
-            {
-                r.Ellipse({13, -23}, 3, 13, {.58f, .43f, .24f, 1});
-            }
-        },
-        tint);
+                r.Rect(-7, -15, 5, 15, {.12f, .14f, .16f, 1});
+                r.Rect(2, -15, 5, 15, {.12f, .14f, .16f, 1});
+                r.Quad({-9, -35}, {9, -35}, {12, -12}, {-12, -12}, colors[job]);
+                r.Ellipse({0, -41}, 7, 8, {.70f, .57f, .44f, 1});
+                r.Ellipse({0, -46}, 9, 4, colors[job]);
+                if (job == 0 || job == 4)
+                {
+                    r.Rect(12, -35, 3, 33, {.53f, .41f, .25f, 1});
+                }
+                if (job == 2 || job == 5)
+                {
+                    r.Rect(11, -30, 3, 25, {.72f, .74f, .71f, 1});
+                }
+                if (job == 1)
+                {
+                    r.Rect(7, -26, 10, 13, {.37f, .27f, .16f, 1});
+                }
+                if (job == 3)
+                {
+                    r.Ellipse({13, -23}, 3, 13, {.58f, .43f, .24f, 1});
+                }
+            },
+            tint);
+    }
     if (npc.returningToMarket && (npc.food > 2 || npc.goods > 0))
     {
         r.DrawCachedMesh(

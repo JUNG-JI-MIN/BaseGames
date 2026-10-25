@@ -1,0 +1,71 @@
+{
+  "passed": true,
+  "checked_animated_glbs": 8,
+  "results": [
+    {
+      "file": "npc/NPC_Reference_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 26,
+      "imported_actions": 17,
+      "imported_meshes": 7,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Wolf_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Bear_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Boar_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Fox_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Deer_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Rabbit_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    },
+    {
+      "file": "mobs/MOB_Goat_Animated.glb",
+      "imported_armatures": 1,
+      "imported_bones": 22,
+      "imported_actions": 17,
+      "imported_meshes": 1,
+      "passed": true
+    }
+  ],
+  "mesh_count_policy": "Count imported skinned asset meshes; ignore importer-created custom bone display shapes."
+}

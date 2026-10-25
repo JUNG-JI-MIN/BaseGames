@@ -60,7 +60,7 @@ PerformanceLog::PerformanceLog()
         return;
     }
     std::wcout << L"[Performance] Session logs: " << m_Directory.wstring() << L'\n';
-    Event("session", "schema=2 renderer=ordered_triangle_atlas_v1 cpu_and_interval_ms_are_not_gpu_time");
+    Event("session", "schema=3 renderer=ordered_triangle_atlas_v1 cpu_and_interval_ms_are_not_gpu_time");
 #ifdef _DEBUG
     Event("build", "configuration=Debug");
 #else
@@ -80,7 +80,8 @@ void PerformanceLog::OpenFrames()
            "built_vertices,disk_loads,disk_saves,disk_rejects,evictions,atlas_upload_bytes,instance_upload_"
            "bytes,"
            "capacity_flushes,limit_flushes,resident_meshes,resident_bytes,build_ms,cache_io_ms,submit_ms,"
-           "scene_sync_ms,scene_traversal_ms\n";
+           "scene_sync_ms,scene_traversal_ms,asset_submissions,animated_asset_submissions,asset_triangles,"
+           "asset_draw_ms\n";
 }
 
 void PerformanceLog::Event(const std::string& category, const std::string& message)
@@ -127,7 +128,8 @@ void PerformanceLog::Frame(const RenderFrameStats& s,
              << ',' << s.diskSaves << ',' << s.diskRejects << ',' << s.evictions << ',' << s.atlasUploadBytes
              << ',' << s.instanceUploadBytes << ',' << s.capacityFlushes << ',' << s.limitFlushes << ','
              << s.residentMeshes << ',' << s.residentBytes << ',' << s.buildMs << ',' << s.cacheIoMs << ','
-             << s.submitMs << ',' << s.sceneSyncMs << ',' << s.sceneTraversalMs << '\n';
+             << s.submitMs << ',' << s.sceneSyncMs << ',' << s.sceneTraversalMs << ',' << s.assetSubmissions
+             << ',' << s.animatedAssetSubmissions << ',' << s.assetTriangles << ',' << s.assetDrawMs << '\n';
     if (++m_FrameRows % 120 == 0)
     {
         Flush();

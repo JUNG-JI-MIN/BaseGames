@@ -413,6 +413,7 @@ void World::CreateHeir()
     heir.name = m_Player.name;
     heir.inherited = true;
     heir.home = NearestTown(m_PlayerX, m_PlayerY);
+    heir.appearanceTown = heir.home;
     heir.destinationTown = heir.home;
     heir.x = m_Towns[heir.home].x;
     heir.y = m_Towns[heir.home].y + 1;

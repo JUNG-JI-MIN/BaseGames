@@ -1,0 +1,760 @@
+{
+  "schema_version": 1,
+  "index_policy": "Append only within each slot; never use GLB node ordering as persistent IDs.",
+  "canonical_height_m": 1.7,
+  "head_height_m": 0.34,
+  "head_count": 5,
+  "part_slots": {
+    "body": [
+      {
+        "mesh_name": "NPC_Body_M_01",
+        "category": "npc_body",
+        "index": 0,
+        "label": "남성 체형",
+        "triangles": 250,
+        "file": "npc/parts/NPC_Body_M_01.glb",
+        "material_slots": [
+          "MAT_Skin"
+        ],
+        "bounds_m": [
+          [
+            -0.54232,
+            0.54344
+          ],
+          [
+            -0.08359,
+            0.08124
+          ],
+          [
+            0.8037,
+            1.37948
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3,
+        "visibility": "Exposed skin only. Full base retained in source authoring-only collection."
+      },
+      {
+        "mesh_name": "NPC_Body_F_01",
+        "category": "npc_body",
+        "index": 1,
+        "label": "여성 체형",
+        "triangles": 236,
+        "file": "npc/parts/NPC_Body_F_01.glb",
+        "material_slots": [
+          "MAT_Skin"
+        ],
+        "bounds_m": [
+          [
+            -0.54232,
+            0.54344
+          ],
+          [
+            -0.08226,
+            0.08142
+          ],
+          [
+            0.80247,
+            1.37948
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3,
+        "visibility": "Exposed skin only. Full base retained in source authoring-only collection."
+      }
+    ],
+    "head": [
+      {
+        "mesh_name": "NPC_Head_African_01",
+        "category": "npc_head",
+        "index": 0,
+        "label": "논페이스 두상 A",
+        "triangles": 260,
+        "file": "npc/parts/NPC_Head_African_01.glb",
+        "material_slots": [
+          "MAT_Skin"
+        ],
+        "bounds_m": [
+          [
+            -0.16089,
+            0.16089
+          ],
+          [
+            -0.124,
+            0.136
+          ],
+          [
+            1.36,
+            1.7
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Head_European_01",
+        "category": "npc_head",
+        "index": 1,
+        "label": "논페이스 두상 B",
+        "triangles": 260,
+        "file": "npc/parts/NPC_Head_European_01.glb",
+        "material_slots": [
+          "MAT_Skin"
+        ],
+        "bounds_m": [
+          [
+            -0.15489,
+            0.15489
+          ],
+          [
+            -0.124,
+            0.136
+          ],
+          [
+            1.36,
+            1.7
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Head_EastAsian_01",
+        "category": "npc_head",
+        "index": 2,
+        "label": "논페이스 두상 C",
+        "triangles": 260,
+        "file": "npc/parts/NPC_Head_EastAsian_01.glb",
+        "material_slots": [
+          "MAT_Skin"
+        ],
+        "bounds_m": [
+          [
+            -0.16289,
+            0.16289
+          ],
+          [
+            -0.124,
+            0.136
+          ],
+          [
+            1.36,
+            1.7
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ],
+    "hair": [
+      {
+        "mesh_name": "NPC_Hair_Crop_01",
+        "category": "npc_hair",
+        "index": 0,
+        "label": "Crop",
+        "triangles": 144,
+        "file": "npc/parts/NPC_Hair_Crop_01.glb",
+        "material_slots": [
+          "MAT_Hair"
+        ],
+        "bounds_m": [
+          [
+            -0.15265,
+            0.15265
+          ],
+          [
+            -0.14613,
+            0.155
+          ],
+          [
+            1.55,
+            1.728
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Hair_Bob_01",
+        "category": "npc_hair",
+        "index": 1,
+        "label": "Bob",
+        "triangles": 400,
+        "file": "npc/parts/NPC_Hair_Bob_01.glb",
+        "material_slots": [
+          "MAT_Hair"
+        ],
+        "bounds_m": [
+          [
+            -0.175,
+            0.175
+          ],
+          [
+            -0.14189,
+            0.208
+          ],
+          [
+            1.377,
+            1.728
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Hair_Long_01",
+        "category": "npc_hair",
+        "index": 2,
+        "label": "Long",
+        "triangles": 436,
+        "file": "npc/parts/NPC_Hair_Long_01.glb",
+        "material_slots": [
+          "MAT_Hair"
+        ],
+        "bounds_m": [
+          [
+            -0.19188,
+            0.1907
+          ],
+          [
+            -0.131,
+            0.208
+          ],
+          [
+            1.112,
+            1.728
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Hair_Tied_01",
+        "category": "npc_hair",
+        "index": 3,
+        "label": "Tied",
+        "triangles": 320,
+        "file": "npc/parts/NPC_Hair_Tied_01.glb",
+        "material_slots": [
+          "MAT_Hair",
+          "MAT_LeatherEdge"
+        ],
+        "bounds_m": [
+          [
+            -0.15265,
+            0.15265
+          ],
+          [
+            -0.14613,
+            0.2598
+          ],
+          [
+            1.15642,
+            1.728
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Hair_Coils_01",
+        "category": "npc_hair",
+        "index": 4,
+        "label": "Coils",
+        "triangles": 344,
+        "file": "npc/parts/NPC_Hair_Coils_01.glb",
+        "material_slots": [
+          "MAT_Hair"
+        ],
+        "bounds_m": [
+          [
+            -0.16762,
+            0.16762
+          ],
+          [
+            -0.14819,
+            0.17219
+          ],
+          [
+            1.55,
+            1.772
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ],
+    "upper": [
+      {
+        "mesh_name": "NPC_Upper_Tunic_01",
+        "category": "npc_upper",
+        "index": 0,
+        "label": "Tunic",
+        "triangles": 1204,
+        "file": "npc/parts/NPC_Upper_Tunic_01.glb",
+        "material_slots": [
+          "MAT_Cloth",
+          "MAT_Brass",
+          "MAT_Linen",
+          "MAT_Leather"
+        ],
+        "bounds_m": [
+          [
+            -0.52352,
+            0.52352
+          ],
+          [
+            -0.1385,
+            0.13231
+          ],
+          [
+            0.80002,
+            1.32648
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Upper_Work_01",
+        "category": "npc_upper",
+        "index": 1,
+        "label": "Work",
+        "triangles": 1292,
+        "file": "npc/parts/NPC_Upper_Work_01.glb",
+        "material_slots": [
+          "MAT_Cloth",
+          "MAT_Brass",
+          "MAT_Leather",
+          "MAT_Linen",
+          "MAT_LeatherEdge"
+        ],
+        "bounds_m": [
+          [
+            -0.52352,
+            0.52352
+          ],
+          [
+            -0.175,
+            0.13231
+          ],
+          [
+            0.74,
+            1.32648
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Upper_Armor_01",
+        "category": "npc_upper",
+        "index": 2,
+        "label": "Armor",
+        "triangles": 1172,
+        "file": "npc/parts/NPC_Upper_Armor_01.glb",
+        "material_slots": [
+          "MAT_Iron",
+          "MAT_IronEdge",
+          "MAT_Brass",
+          "MAT_Leather"
+        ],
+        "bounds_m": [
+          [
+            -0.51102,
+            0.51018
+          ],
+          [
+            -0.1385,
+            0.13231
+          ],
+          [
+            0.80002,
+            1.32648
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Upper_Scholar_01",
+        "category": "npc_upper",
+        "index": 3,
+        "label": "Scholar",
+        "triangles": 1316,
+        "file": "npc/parts/NPC_Upper_Scholar_01.glb",
+        "material_slots": [
+          "MAT_Cloth",
+          "MAT_Brass",
+          "MAT_Linen",
+          "MAT_Leather"
+        ],
+        "bounds_m": [
+          [
+            -0.52352,
+            0.52352
+          ],
+          [
+            -0.153,
+            0.153
+          ],
+          [
+            0.35,
+            1.32648
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ],
+    "lower": [
+      {
+        "mesh_name": "NPC_Lower_Trousers_01",
+        "category": "npc_lower",
+        "index": 0,
+        "label": "Trousers",
+        "triangles": 192,
+        "file": "npc/parts/NPC_Lower_Trousers_01.glb",
+        "material_slots": [
+          "MAT_Cloth"
+        ],
+        "bounds_m": [
+          [
+            -0.20397,
+            0.20397
+          ],
+          [
+            -0.07922,
+            0.07922
+          ],
+          [
+            0.13,
+            0.87598
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Lower_Armor_01",
+        "category": "npc_lower",
+        "index": 1,
+        "label": "Armor",
+        "triangles": 232,
+        "file": "npc/parts/NPC_Lower_Armor_01.glb",
+        "material_slots": [
+          "MAT_Iron",
+          "MAT_IronEdge"
+        ],
+        "bounds_m": [
+          [
+            -0.20397,
+            0.20397
+          ],
+          [
+            -0.09943,
+            0.07922
+          ],
+          [
+            0.13,
+            0.87598
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ],
+    "feet": [
+      {
+        "mesh_name": "NPC_Feet_Boots_01",
+        "category": "npc_feet",
+        "index": 0,
+        "label": "Boots",
+        "triangles": 288,
+        "file": "npc/parts/NPC_Feet_Boots_01.glb",
+        "material_slots": [
+          "MAT_Leather",
+          "MAT_Dark"
+        ],
+        "bounds_m": [
+          [
+            -0.185,
+            0.185
+          ],
+          [
+            -0.171,
+            0.083
+          ],
+          [
+            0.002,
+            0.28
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Feet_Greaves_01",
+        "category": "npc_feet",
+        "index": 1,
+        "label": "Greaves",
+        "triangles": 288,
+        "file": "npc/parts/NPC_Feet_Greaves_01.glb",
+        "material_slots": [
+          "MAT_Iron",
+          "MAT_IronEdge",
+          "MAT_Dark"
+        ],
+        "bounds_m": [
+          [
+            -0.185,
+            0.185
+          ],
+          [
+            -0.171,
+            0.083
+          ],
+          [
+            0.002,
+            0.28
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ],
+    "accessory": [
+      {
+        "index": 0,
+        "mesh_name": null,
+        "label": "None",
+        "triangles": 0
+      },
+      {
+        "mesh_name": "NPC_Accessory_Satchel_01",
+        "category": "npc_accessory",
+        "index": 1,
+        "label": "Satchel",
+        "triangles": 36,
+        "file": "npc/parts/NPC_Accessory_Satchel_01.glb",
+        "material_slots": [
+          "MAT_LeatherEdge",
+          "MAT_Leather"
+        ],
+        "bounds_m": [
+          [
+            -0.16256,
+            0.345
+          ],
+          [
+            -0.178,
+            0.085
+          ],
+          [
+            0.725,
+            1.30289
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Accessory_Mantle_01",
+        "category": "npc_accessory",
+        "index": 2,
+        "label": "Mantle",
+        "triangles": 52,
+        "file": "npc/parts/NPC_Accessory_Mantle_01.glb",
+        "material_slots": [
+          "MAT_Cloth",
+          "MAT_Brass"
+        ],
+        "bounds_m": [
+          [
+            -0.32,
+            0.32
+          ],
+          [
+            -0.13797,
+            0.25
+          ],
+          [
+            0.53,
+            1.323
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Accessory_Book_01",
+        "category": "npc_accessory",
+        "index": 3,
+        "label": "Book",
+        "triangles": 36,
+        "file": "npc/parts/NPC_Accessory_Book_01.glb",
+        "material_slots": [
+          "MAT_Leather",
+          "MAT_Page"
+        ],
+        "bounds_m": [
+          [
+            -0.313,
+            -0.15342
+          ],
+          [
+            -0.167,
+            0.072
+          ],
+          [
+            0.76,
+            1.27374
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Accessory_Crown_01",
+        "category": "npc_accessory",
+        "index": 4,
+        "label": "Crown",
+        "triangles": 66,
+        "file": "npc/parts/NPC_Accessory_Crown_01.glb",
+        "material_slots": [
+          "MAT_Brass"
+        ],
+        "bounds_m": [
+          [
+            -0.151,
+            0.173
+          ],
+          [
+            -0.14329,
+            0.16329
+          ],
+          [
+            1.651,
+            1.755
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Accessory_ToolBelt_01",
+        "category": "npc_accessory",
+        "index": 5,
+        "label": "ToolBelt",
+        "triangles": 56,
+        "file": "npc/parts/NPC_Accessory_ToolBelt_01.glb",
+        "material_slots": [
+          "MAT_Leather",
+          "MAT_WoodLight",
+          "MAT_Iron"
+        ],
+        "bounds_m": [
+          [
+            -0.255,
+            0.29
+          ],
+          [
+            -0.1675,
+            0.02
+          ],
+          [
+            0.8,
+            1.0725
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      },
+      {
+        "mesh_name": "NPC_Accessory_Quiver_01",
+        "category": "npc_accessory",
+        "index": 6,
+        "label": "Quiver",
+        "triangles": 112,
+        "file": "npc/parts/NPC_Accessory_Quiver_01.glb",
+        "material_slots": [
+          "MAT_Leather",
+          "MAT_WoodLight",
+          "MAT_Linen"
+        ],
+        "bounds_m": [
+          [
+            0.045,
+            0.27834
+          ],
+          [
+            0.113,
+            0.287
+          ],
+          [
+            0.85008,
+            1.48106
+          ]
+        ],
+        "rig_id": "RIG_NPC_Shared_v2",
+        "skinned": true,
+        "max_influences": 3
+      }
+    ]
+  },
+  "material_palettes": {
+    "skin": [
+      "MAT_Skin_Deep",
+      "MAT_Skin_Light",
+      "MAT_Skin_Medium"
+    ],
+    "hair_color": [
+      "MAT_Hair",
+      "MAT_Hair_Ash",
+      "MAT_Hair_Chestnut"
+    ],
+    "cloth_color": [
+      "MAT_Cloth",
+      "MAT_Cloth_Rust",
+      "MAT_Cloth_Slate",
+      "MAT_Cloth_Ochre",
+      "MAT_Cloth_Linen",
+      "MAT_Cloth_Plum"
+    ]
+  },
+  "material_remap": {
+    "MAT_Skin": "skin",
+    "MAT_Hair": "hair_color",
+    "MAT_Cloth": "cloth_color"
+  },
+  "shared_origin": "sole_center",
+  "pose": "Shared A-pose bind; baked FK keyframe actions supplied separately.",
+  "none_accessory_index": 0,
+  "revision": "3_rigged_keyframed",
+  "facial_features": false,
+  "head_note": "Featureless head silhouettes A/B/C. Existing mesh names retained for compatibility; no eyes, nose, mouth or eyebrows.",
+  "body_visibility": "Exposed neck and hands only; all upper/lower options cover the torso and legs."
+}

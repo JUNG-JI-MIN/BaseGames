@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "character_pack": "embers_rigged_v2",
+  "additional_catalogs": [
+    {
+      "pack_id": "embers_rigged_v2",
+      "file": "embers_rigged_v2/metadata/npc_mesh_catalog.json",
+      "animation_file": "npc/NPC_Reference_Animated.glb",
+      "clip_prefix": "NPC__"
+    }
+  ],
+  "roles": {
+    "prop.tree": [
+      "embers_lowpoly_v1/ENV_Tree_Oak_01",
+      "embers_lowpoly_v1/ENV_Tree_Pine_01",
+      "embers_lowpoly_v1/ENV_Tree_Birch_01",
+      "embers_lowpoly_v1/ENV_Tree_Dead_01"
+    ],
+    "prop.rock": [
+      "embers_lowpoly_v1/ENV_Rock_Boulder_01",
+      "embers_lowpoly_v1/ENV_Rock_Cluster_01",
+      "embers_lowpoly_v1/ENV_Rock_WhiteMist_01"
+    ],
+    "prop.house": ["embers_lowpoly_v1/ENV_Building_Cottage_01"],
+    "prop.fire": ["embers_lowpoly_v1/ENV_Prop_Campfire_01"],
+    "house.residential": ["embers_lowpoly_v1/ENV_Building_Cottage_01"],
+    "farm.tilled": ["embers_lowpoly_v1/ENV_Crop_Tilled_01"],
+    "farm.sown": ["embers_lowpoly_v1/ENV_Crop_Sown_01"],
+    "farm.growing": ["embers_lowpoly_v1/ENV_Crop_Growing_01"],
+    "farm.ripe": ["embers_lowpoly_v1/ENV_Crop_Ripe_01"],
+    "farm.sack": ["embers_lowpoly_v1/ENV_Prop_Sack_01"],
+    "workplace.market": ["embers_lowpoly_v1/ENV_Prop_MarketStall_01"],
+    "workplace.hunter": ["embers_lowpoly_v1/ENV_Building_Workshop_01"],
+    "workplace.scholar": ["embers_lowpoly_v1/ENV_Building_Archive_01"],
+    "workplace.guard": ["embers_lowpoly_v1/ENV_Landmark_Watchtower_01"],
+    "enemy.normal": [],
+    "enemy.boss": []
+  }
+}

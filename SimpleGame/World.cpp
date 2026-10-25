@@ -224,6 +224,13 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
         }
     }
     const double distance = std::hypot(m_PlayerX - oldX, m_PlayerY - oldY);
+    m_PlayerMoving = distance > 1.e-5;
+    if (m_PlayerMoving)
+    {
+        // Quantize orientation to keep static pose cache variants bounded.
+        const double yaw = std::atan2(m_PlayerX - oldX, -(m_PlayerY - oldY));
+        m_PlayerFacing = static_cast<float>(std::round(yaw / .785398163) * .785398163);
+    }
     if (distance > 0)
     {
         m_Player.stamina -= seconds * 2.f;
@@ -294,6 +301,37 @@ void World::DrawProp(Renderer& r,
                      float emission,
                      float actorScale) const
 {
+    AssetDrawOptions options;
+    options.seconds = time;
+    options.clip = "Idle";
+    const float zoom = m_Zoom * actorScale;
+    if (player || prop == Prop::Villager)
+    {
+        const auto appearance = r.Assets().Appearance(L"여행자", -1, 3, 71);
+        options.yaw = player ? m_PlayerFacing : 0;
+        options.clip = player && m_PlayerMoving ? "Run" : "Idle";
+        if (r.Assets().DrawCharacter(r, appearance, p, zoom, options))
+        {
+            if (player)
+            {
+                r.Triangle({p.x, p.y - 67 * zoom},
+                           {p.x - 4 * zoom, p.y - 73 * zoom},
+                           {p.x + 4 * zoom, p.y - 73 * zoom},
+                           {.73f, .88f, .88f, 1});
+            }
+            return;
+        }
+    }
+    const char* role = prop == Prop::Tree    ? "prop.tree"
+                       : prop == Prop::Rock  ? "prop.rock"
+                       : prop == Prop::House ? "prop.house"
+                       : prop == Prop::Fire  ? "prop.fire"
+                                             : "";
+    const unsigned int assetVariant = static_cast<unsigned int>(std::abs(variation) * 1000);
+    if (*role && r.Assets().DrawRole(r, role, p, zoom, options, assetVariant))
+    {
+        return;
+    }
     if (prop == Prop::Fire)
     {
         r.DrawCachedMesh("prop/fire-base",

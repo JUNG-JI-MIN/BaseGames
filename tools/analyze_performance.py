@@ -88,6 +88,13 @@ def summary(rows, warmup):
     }
     if lookups:
         result["Memory cache hit rate (%)"] = 100 * sum(metric(samples, "cache_hits")) / lookups
+    asset_keys = ("asset_submissions", "animated_asset_submissions", "asset_triangles", "asset_draw_ms")
+    if all(all(key in row and math.isfinite(row[key]) for key in asset_keys) for row in samples):
+        result["Asset submissions mean"] = statistics.fmean(metric(samples, "asset_submissions"))
+        result["Animated asset submissions mean"] = statistics.fmean(metric(samples, "animated_asset_submissions"))
+        result["Asset triangles mean"] = statistics.fmean(metric(samples, "asset_triangles"))
+        result["Asset draw CPU mean (ms)"] = statistics.fmean(metric(samples, "asset_draw_ms"))
+        result["Asset draw CPU p95 (ms)"] = percentile(metric(samples, "asset_draw_ms"), 95)
     return samples, result
 
 

@@ -7,6 +7,18 @@ void World::DrawSettlementHouse(Renderer& r,
                                 const ActorTransform& transform,
                                 bool repaired) const
 {
+    AssetDrawOptions options;
+    options.yaw = (house.facing + 1) * 1.570796327f;
+    options.footprint = {house.width - .04f, house.depth - .04f};
+    if (r.Assets().DrawRole(r,
+                            "house.residential",
+                            Project(transform.x, transform.y, transform.height, r),
+                            m_Zoom * transform.scale,
+                            options,
+                            static_cast<unsigned int>(house.style)))
+    {
+        return;
+    }
     const std::string key = "village/medieval-house/v1/" + std::to_string(house.width) + "/" +
                             std::to_string(house.depth) + "/" + std::to_string(house.style) + "/" +
                             std::to_string(house.facing) + "/" + std::to_string(house.sharedWalls) +

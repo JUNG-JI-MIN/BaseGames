@@ -25,6 +25,27 @@ void World::SyncVillageScene(Renderer& renderer)
             {
                 const auto& field = m_Farms[i];
                 const int phase = static_cast<int>(field.phase);
+                const char* cropRoles[] = {"", "farm.tilled", "farm.sown", "farm.growing", "farm.ripe"};
+                if (phase >= 1 && phase <= 4)
+                {
+                    bool rendered = true;
+                    for (int y = -1; y <= 1 && rendered; ++y)
+                    {
+                        for (int x = -1; x <= 1; ++x)
+                        {
+                            if (!r.Assets().DrawRole(
+                                    r, cropRoles[phase], Project(at.x + x, at.y + y, 0, r), m_Zoom))
+                            {
+                                rendered = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (rendered)
+                    {
+                        return;
+                    }
+                }
                 r.DrawCachedMesh(
                     "village/farm/v1/" + std::to_string(phase),
                     Project(at.x, at.y, 0, r),
@@ -84,6 +105,25 @@ void World::SyncVillageScene(Renderer& renderer)
                    [this, i](Renderer& r, const ActorTransform& at, float)
                    {
                        const int sacks = (std::min)(3, (m_Farms[i].storedFood + 5) / 6);
+                       if (sacks > 0)
+                       {
+                           AssetDrawOptions options;
+                           options.scale = {.45f, .45f, .45f};
+                           bool rendered = true;
+                           for (int sack = 0; sack < sacks; ++sack)
+                           {
+                               const Point2 origin = Project(at.x + sack * .2, at.y, 0, r);
+                               if (!r.Assets().DrawRole(r, "farm.sack", origin, m_Zoom, options))
+                               {
+                                   rendered = false;
+                                   break;
+                               }
+                           }
+                           if (rendered)
+                           {
+                               return;
+                           }
+                       }
                        r.DrawCachedMesh("village/farm-store/v1/" + std::to_string(sacks),
                                         Project(at.x, at.y, 0, r),
                                         m_Zoom,
@@ -146,6 +186,15 @@ void World::SyncVillageScene(Renderer& renderer)
                 {location.first, location.second, 0, 1},
                 [this, job](Renderer& r, const ActorTransform& at, float)
                 {
+                    const char* roles[] = {
+                        "workplace.market", "workplace.hunter", "workplace.scholar", "workplace.guard"};
+                    AssetDrawOptions options;
+                    options.footprint = {1.5f, 1.5f};
+                    options.scale.y = .65f;
+                    if (r.Assets().DrawRole(r, roles[job], Project(at.x, at.y, 0, r), m_Zoom, options))
+                    {
+                        return;
+                    }
                     r.DrawCachedMesh(
                         "village/workplace/v1/" + std::to_string(job),
                         Project(at.x, at.y, 0, r),

@@ -1,0 +1,2602 @@
+{
+  "species_count": 7,
+  "species": [
+    {
+      "species_index": 0,
+      "species_id": "Wolf",
+      "display_name": "늑대",
+      "ecology": "predator",
+      "mesh_name": "MOB_Wolf_01",
+      "rig_name": "RIG_MOB_Wolf_v2",
+      "bone_count": 22,
+      "triangles": 1890,
+      "glb": "mobs/MOB_Wolf_Animated.glb",
+      "source": "source/MOB_Wolf_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Wolf__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Wolf__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.3542,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Wolf__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 2.4556,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Wolf__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.3542,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Wolf__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 2.4556,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Wolf__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Wolf__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Wolf__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Wolf__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Wolf__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Wolf__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Wolf__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Wolf__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Wolf__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            72
+          ],
+          "fps": 30,
+          "duration_seconds": 2.4,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.3542,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 73
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Wolf__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            72
+          ],
+          "fps": 30,
+          "duration_seconds": 2.4,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.3542,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 73
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Wolf__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.4556,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Wolf__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.4556,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        }
+      ],
+      "model_parameters": {
+        "id": "Wolf",
+        "label": "늑대",
+        "ecology": "predator",
+        "h": 0.85,
+        "length": 1.12,
+        "width": 0.26,
+        "fore": -0.44,
+        "rear": 0.42,
+        "hy": -0.89,
+        "hz": 1.02,
+        "walk": 1.2,
+        "run": 0.6,
+        "color": [
+          0.19,
+          0.22,
+          0.21
+        ],
+        "accent": [
+          0.4,
+          0.38,
+          0.31
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.2,
+        "run_period": 0.6,
+        "walk_speed": 0.3541666666666667,
+        "run_speed": 2.4555555555555557,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 1,
+      "species_id": "Bear",
+      "display_name": "곰",
+      "ecology": "dangerous_omnivore",
+      "mesh_name": "MOB_Bear_01",
+      "rig_name": "RIG_MOB_Bear_v2",
+      "bone_count": 22,
+      "triangles": 1974,
+      "glb": "mobs/MOB_Bear_Animated.glb",
+      "source": "source/MOB_Bear_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Bear__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Bear__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            44
+          ],
+          "fps": 30,
+          "duration_seconds": 1.4666666666666666,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.331,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 45
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Bear__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            23
+          ],
+          "fps": 30,
+          "duration_seconds": 0.7666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 2.1895,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 24
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Bear__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            44
+          ],
+          "fps": 30,
+          "duration_seconds": 1.4666666666666666,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.331,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 45
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Bear__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            23
+          ],
+          "fps": 30,
+          "duration_seconds": 0.7666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 2.1895,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 24
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Bear__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Bear__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Bear__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Bear__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Bear__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Bear__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Bear__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Bear__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Bear__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            88
+          ],
+          "fps": 30,
+          "duration_seconds": 2.933333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.331,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 89
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Bear__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            88
+          ],
+          "fps": 30,
+          "duration_seconds": 2.933333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.331,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 89
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Bear__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            46
+          ],
+          "fps": 30,
+          "duration_seconds": 1.5333333333333334,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.1895,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 47
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Bear__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            46
+          ],
+          "fps": 30,
+          "duration_seconds": 1.5333333333333334,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.1895,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 47
+        }
+      ],
+      "model_parameters": {
+        "id": "Bear",
+        "label": "곰",
+        "ecology": "dangerous_omnivore",
+        "h": 0.96,
+        "length": 1.4,
+        "width": 0.43,
+        "fore": -0.5,
+        "rear": 0.48,
+        "hy": -1.0,
+        "hz": 1.2,
+        "walk": 1.45,
+        "run": 0.76,
+        "color": [
+          0.105,
+          0.073,
+          0.045
+        ],
+        "accent": [
+          0.28,
+          0.21,
+          0.14
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.45,
+        "run_period": 0.76,
+        "walk_speed": 0.33103448275862063,
+        "run_speed": 2.1894736842105265,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 2,
+      "species_id": "Boar",
+      "display_name": "멧돼지",
+      "ecology": "dangerous_omnivore",
+      "mesh_name": "MOB_Boar_01",
+      "rig_name": "RIG_MOB_Boar_v2",
+      "bone_count": 22,
+      "triangles": 1950,
+      "glb": "mobs/MOB_Boar_Animated.glb",
+      "source": "source/MOB_Boar_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Boar__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Boar__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.2522,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Boar__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 1.7333,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Boar__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.2522,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Boar__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 1.7333,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Boar__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Boar__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Boar__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Boar__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Boar__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Boar__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Boar__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Boar__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Boar__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            68
+          ],
+          "fps": 30,
+          "duration_seconds": 2.2666666666666666,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.2522,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 69
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Boar__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            68
+          ],
+          "fps": 30,
+          "duration_seconds": 2.2666666666666666,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.2522,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 69
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Boar__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.7333,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Boar__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.7333,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        }
+      ],
+      "model_parameters": {
+        "id": "Boar",
+        "label": "멧돼지",
+        "ecology": "dangerous_omnivore",
+        "h": 0.58,
+        "length": 1.14,
+        "width": 0.34,
+        "fore": -0.4,
+        "rear": 0.42,
+        "hy": -0.86,
+        "hz": 0.67,
+        "walk": 1.15,
+        "run": 0.58,
+        "color": [
+          0.18,
+          0.15,
+          0.105
+        ],
+        "accent": [
+          0.26,
+          0.22,
+          0.16
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.15,
+        "run_period": 0.58,
+        "walk_speed": 0.25217391304347825,
+        "run_speed": 1.7333333333333334,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 3,
+      "species_id": "Fox",
+      "display_name": "여우",
+      "ecology": "small_predator",
+      "mesh_name": "MOB_Fox_01",
+      "rig_name": "RIG_MOB_Fox_v2",
+      "bone_count": 22,
+      "triangles": 1890,
+      "glb": "mobs/MOB_Fox_Animated.glb",
+      "source": "source/MOB_Fox_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Fox__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Fox__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            32
+          ],
+          "fps": 30,
+          "duration_seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.2714,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 33
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Fox__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            16
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5333333333333333,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 1.8642,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 17
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Fox__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            32
+          ],
+          "fps": 30,
+          "duration_seconds": 1.0666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.2714,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 33
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Fox__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            16
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5333333333333333,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 1.8642,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 17
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Fox__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Fox__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Fox__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Fox__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Fox__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Fox__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Fox__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Fox__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Fox__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            64
+          ],
+          "fps": 30,
+          "duration_seconds": 2.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.2714,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 65
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Fox__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            64
+          ],
+          "fps": 30,
+          "duration_seconds": 2.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.2714,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 65
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Fox__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            32
+          ],
+          "fps": 30,
+          "duration_seconds": 1.0666666666666667,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.8642,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 33
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Fox__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            32
+          ],
+          "fps": 30,
+          "duration_seconds": 1.0666666666666667,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.8642,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 33
+        }
+      ],
+      "model_parameters": {
+        "id": "Fox",
+        "label": "여우",
+        "ecology": "small_predator",
+        "h": 0.57,
+        "length": 0.9,
+        "width": 0.19,
+        "fore": -0.34,
+        "rear": 0.34,
+        "hy": -0.71,
+        "hz": 0.77,
+        "walk": 1.05,
+        "run": 0.53,
+        "color": [
+          0.44,
+          0.18,
+          0.065
+        ],
+        "accent": [
+          0.59,
+          0.52,
+          0.38
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.05,
+        "run_period": 0.53,
+        "walk_speed": 0.2714285714285714,
+        "run_speed": 1.8641509433962264,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 4,
+      "species_id": "Deer",
+      "display_name": "사슴",
+      "ecology": "herbivore",
+      "mesh_name": "MOB_Deer_01",
+      "rig_name": "RIG_MOB_Deer_v2",
+      "bone_count": 22,
+      "triangles": 1886,
+      "glb": "mobs/MOB_Deer_Animated.glb",
+      "source": "source/MOB_Deer_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Deer__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Deer__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.4667,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Deer__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 3.4667,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Deer__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.4667,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Deer__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 3.4667,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Deer__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Deer__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Deer__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Deer__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Deer__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Deer__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Deer__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Deer__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Deer__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            72
+          ],
+          "fps": 30,
+          "duration_seconds": 2.4,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.4667,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 73
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Deer__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            72
+          ],
+          "fps": 30,
+          "duration_seconds": 2.4,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.4667,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 73
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Deer__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 3.4667,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Deer__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 3.4667,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        }
+      ],
+      "model_parameters": {
+        "id": "Deer",
+        "label": "사슴",
+        "ecology": "herbivore",
+        "h": 1.12,
+        "length": 1.18,
+        "width": 0.25,
+        "fore": -0.43,
+        "rear": 0.45,
+        "hy": -0.76,
+        "hz": 1.64,
+        "walk": 1.2,
+        "run": 0.56,
+        "color": [
+          0.32,
+          0.225,
+          0.115
+        ],
+        "accent": [
+          0.54,
+          0.46,
+          0.31
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.2,
+        "run_period": 0.56,
+        "walk_speed": 0.4666666666666667,
+        "run_speed": 3.466666666666667,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 5,
+      "species_id": "Rabbit",
+      "display_name": "토끼",
+      "ecology": "herbivore",
+      "mesh_name": "MOB_Rabbit_01",
+      "rig_name": "RIG_MOB_Rabbit_v2",
+      "bone_count": 22,
+      "triangles": 2050,
+      "glb": "mobs/MOB_Rabbit_Animated.glb",
+      "source": "source/MOB_Rabbit_Rigged.blend",
+      "walk_gait": "slow paired bound",
+      "run_gait": "paired bound",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Rabbit__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Rabbit__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            28
+          ],
+          "fps": 30,
+          "duration_seconds": 0.9333333333333333,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.1053,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 29
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Rabbit__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            14
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 1.1304,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 15
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Rabbit__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            28
+          ],
+          "fps": 30,
+          "duration_seconds": 0.9333333333333333,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.1053,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 29
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Rabbit__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            14
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 1.1304,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 15
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Rabbit__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Rabbit__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Rabbit__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Rabbit__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Rabbit__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Rabbit__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Rabbit__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Rabbit__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Rabbit__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            56
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8666666666666667,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.1053,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 57
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Rabbit__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            56
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8666666666666667,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.1053,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 57
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Rabbit__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            28
+          ],
+          "fps": 30,
+          "duration_seconds": 0.9333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.1304,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 29
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Rabbit__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            28
+          ],
+          "fps": 30,
+          "duration_seconds": 0.9333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 1.1304,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 29
+        }
+      ],
+      "model_parameters": {
+        "id": "Rabbit",
+        "label": "토끼",
+        "ecology": "herbivore",
+        "h": 0.3,
+        "length": 0.56,
+        "width": 0.21,
+        "fore": -0.2,
+        "rear": 0.22,
+        "hy": -0.42,
+        "hz": 0.51,
+        "walk": 0.95,
+        "run": 0.46,
+        "color": [
+          0.34,
+          0.3,
+          0.24
+        ],
+        "accent": [
+          0.52,
+          0.48,
+          0.4
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 0.95,
+        "run_period": 0.46,
+        "walk_speed": 0.10526315789473684,
+        "run_speed": 1.1304347826086956,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    },
+    {
+      "species_index": 6,
+      "species_id": "Goat",
+      "display_name": "들염소",
+      "ecology": "herbivore",
+      "mesh_name": "MOB_Goat_01",
+      "rig_name": "RIG_MOB_Goat_v2",
+      "bone_count": 22,
+      "triangles": 1874,
+      "glb": "mobs/MOB_Goat_Animated.glb",
+      "source": "source/MOB_Goat_Rigged.blend",
+      "walk_gait": "four beat walk",
+      "run_gait": "staggered gallop",
+      "clips": [
+        {
+          "clip_index": 0,
+          "name": "MOB_Goat__Idle",
+          "suffix": "Idle",
+          "kind": "idle",
+          "frames": [
+            0,
+            60
+          ],
+          "fps": 30,
+          "duration_seconds": 2.0,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 61
+        },
+        {
+          "clip_index": 1,
+          "name": "MOB_Goat__Walk",
+          "suffix": "Walk",
+          "kind": "walk",
+          "frames": [
+            0,
+            33
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0.3227,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 34
+        },
+        {
+          "clip_index": 2,
+          "name": "MOB_Goat__Run",
+          "suffix": "Run",
+          "kind": "run",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 2.1218,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 3,
+          "name": "MOB_Goat__Walk_RootMotion",
+          "suffix": "Walk_RootMotion",
+          "kind": "walk_rm",
+          "frames": [
+            0,
+            33
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 0.3227,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 34
+        },
+        {
+          "clip_index": 4,
+          "name": "MOB_Goat__Run_RootMotion",
+          "suffix": "Run_RootMotion",
+          "kind": "run_rm",
+          "frames": [
+            0,
+            17
+          ],
+          "fps": 30,
+          "duration_seconds": 0.5666666666666667,
+          "loop": true,
+          "root_motion": true,
+          "reference_speed_mps": 2.1218,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 18
+        },
+        {
+          "clip_index": 5,
+          "name": "MOB_Goat__Jump",
+          "suffix": "Jump",
+          "kind": "jump",
+          "frames": [
+            0,
+            39
+          ],
+          "fps": 30,
+          "duration_seconds": 1.3,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 40
+        },
+        {
+          "clip_index": 6,
+          "name": "MOB_Goat__Jump_Start",
+          "suffix": "Jump_Start",
+          "kind": "jump_start",
+          "frames": [
+            0,
+            9
+          ],
+          "fps": 30,
+          "duration_seconds": 0.3,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 10
+        },
+        {
+          "clip_index": 7,
+          "name": "MOB_Goat__Jump_Air",
+          "suffix": "Jump_Air",
+          "kind": "jump_air",
+          "frames": [
+            0,
+            18
+          ],
+          "fps": 30,
+          "duration_seconds": 0.6,
+          "loop": true,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 19
+        },
+        {
+          "clip_index": 8,
+          "name": "MOB_Goat__Jump_Land",
+          "suffix": "Jump_Land",
+          "kind": "jump_land",
+          "frames": [
+            0,
+            12
+          ],
+          "fps": 30,
+          "duration_seconds": 0.4,
+          "loop": false,
+          "root_motion": false,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 0,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 13
+        },
+        {
+          "clip_index": 9,
+          "name": "MOB_Goat__Turn_Left_45",
+          "suffix": "Turn_Left_45",
+          "kind": "turn_l45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 10,
+          "name": "MOB_Goat__Turn_Right_45",
+          "suffix": "Turn_Right_45",
+          "kind": "turn_r45",
+          "frames": [
+            0,
+            36
+          ],
+          "fps": 30,
+          "duration_seconds": 1.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 37
+        },
+        {
+          "clip_index": 11,
+          "name": "MOB_Goat__Turn_Left_90",
+          "suffix": "Turn_Left_90",
+          "kind": "turn_l90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": 90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 12,
+          "name": "MOB_Goat__Turn_Right_90",
+          "suffix": "Turn_Right_90",
+          "kind": "turn_r90",
+          "frames": [
+            0,
+            54
+          ],
+          "fps": 30,
+          "duration_seconds": 1.8,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0,
+          "nominal_turn_degrees": -90,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 55
+        },
+        {
+          "clip_index": 13,
+          "name": "MOB_Goat__Walk_Turn_Left",
+          "suffix": "Walk_Turn_Left",
+          "kind": "walk_turn_l",
+          "frames": [
+            0,
+            66
+          ],
+          "fps": 30,
+          "duration_seconds": 2.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.3227,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 67
+        },
+        {
+          "clip_index": 14,
+          "name": "MOB_Goat__Walk_Turn_Right",
+          "suffix": "Walk_Turn_Right",
+          "kind": "walk_turn_r",
+          "frames": [
+            0,
+            66
+          ],
+          "fps": 30,
+          "duration_seconds": 2.2,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 0.3227,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 67
+        },
+        {
+          "clip_index": 15,
+          "name": "MOB_Goat__Run_Turn_Left",
+          "suffix": "Run_Turn_Left",
+          "kind": "run_turn_l",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.1218,
+          "nominal_turn_degrees": 45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        },
+        {
+          "clip_index": 16,
+          "name": "MOB_Goat__Run_Turn_Right",
+          "suffix": "Run_Turn_Right",
+          "kind": "run_turn_r",
+          "frames": [
+            0,
+            34
+          ],
+          "fps": 30,
+          "duration_seconds": 1.1333333333333333,
+          "loop": false,
+          "root_motion": true,
+          "reference_speed_mps": 2.1218,
+          "nominal_turn_degrees": -45,
+          "stance_world_drift_m": 0,
+          "ik_target_clamp_max_m": 0,
+          "sample_count": 35
+        }
+      ],
+      "model_parameters": {
+        "id": "Goat",
+        "label": "들염소",
+        "ecology": "herbivore",
+        "h": 0.71,
+        "length": 0.95,
+        "width": 0.25,
+        "fore": -0.35,
+        "rear": 0.35,
+        "hy": -0.67,
+        "hz": 1.02,
+        "walk": 1.1,
+        "run": 0.58,
+        "color": [
+          0.34,
+          0.32,
+          0.27
+        ],
+        "accent": [
+          0.16,
+          0.15,
+          0.12
+        ]
+      },
+      "motion_parameters": {
+        "walk_period": 1.1,
+        "run_period": 0.58,
+        "walk_speed": 0.3227272727272727,
+        "run_speed": 2.12183908045977,
+        "walk_duty": 0.72,
+        "run_duty": 0.3
+      }
+    }
+  ]
+}

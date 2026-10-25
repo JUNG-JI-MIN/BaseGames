@@ -169,6 +169,7 @@ void World::InitializeSociety()
             npc.profession = Profession::Bandit;
         }
         npc.home = npc.destinationTown = townIndex;
+        npc.appearanceTown = townIndex;
         npc.patrolCursor = localIndex / 6;
         npc.supplierCursor = localIndex / 6;
         npc.migrationIn = 45 + npc.id % 90;
@@ -577,6 +578,7 @@ void World::DecideNpc(SocietyNpc& npc)
 
 bool World::MoveNpc(SocietyNpc& npc, float seconds)
 {
+    const double startX = npc.x, startY = npc.y;
     if (std::hypot(npc.destinationX - npc.x, npc.destinationY - npc.y) < .45)
     {
         return true;
@@ -639,6 +641,12 @@ bool World::MoveNpc(SocietyNpc& npc, float seconds)
         npc.x = x;
         npc.y = y;
         budget -= step;
+    }
+    const double dx = npc.x - startX, dy = npc.y - startY;
+    npc.animationMoving = std::hypot(dx, dy) > 1.e-5;
+    if (npc.animationMoving)
+    {
+        npc.animationFacing = static_cast<float>(std::round(std::atan2(dx, -dy) / .785398163) * .785398163);
     }
     return std::hypot(npc.destinationX - npc.x, npc.destinationY - npc.y) < .45;
 }
@@ -705,6 +713,7 @@ void World::NpcDied(SocietyNpc& npc, int killer)
 
 void World::StepNpc(SocietyNpc& npc, float seconds)
 {
+    npc.animationMoving = false;
     if (!npc.alive)
     {
         if (npc.recovery > 0)

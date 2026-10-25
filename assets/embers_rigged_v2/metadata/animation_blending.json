@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "purpose": "Authoring handoff values only. Runtime animation state machine and blending are not implemented.",
+  "source_fps": 30,
+  "root_bone": "root",
+  "rotation_interpolation": "shortest-arc quaternion interpolation; blend local bone transforms",
+  "root_motion_extraction": "Evaluate the root bone global transform, then consume frame-to-frame deltas; reset clip-local accumulation on loops without resetting the world actor.",
+  "in_place_locomotion": "Walk and Run require matching reference_speed_mps or playback-rate adjustment. RootMotion variants already contain travel.",
+  "jump_modes": {
+    "complete_authored_jump": "Jump includes root height and forward travel; do not add a second jump trajectory.",
+    "external_physics_jump": "Use Jump_Start, looping Jump_Air, then Jump_Land. Let the game provide vertical travel."
+  },
+  "recommended_transitions": [
+    {"from": "Idle", "to": "Walk", "blend_seconds": 0.18, "phase_sync": false},
+    {"from": "Walk", "to": "Idle", "blend_seconds": 0.18, "phase_sync": false},
+    {"from": "Walk", "to": "Run", "blend_seconds": 0.14, "phase_sync": true},
+    {"from": "Run", "to": "Walk", "blend_seconds": 0.16, "phase_sync": true},
+    {"from": "Walk", "to": "Walk_Turn_Left|Walk_Turn_Right", "blend_seconds": 0.12, "phase_sync": true},
+    {"from": "Run", "to": "Run_Turn_Left|Run_Turn_Right", "blend_seconds": 0.10, "phase_sync": true},
+    {"from": "Walk_Turn_Left|Walk_Turn_Right", "to": "Walk", "blend_seconds": 0.14, "phase_sync": true},
+    {"from": "Run_Turn_Left|Run_Turn_Right", "to": "Run", "blend_seconds": 0.12, "phase_sync": true},
+    {"from": "Idle", "to": "Turn_Left_45|Turn_Right_45|Turn_Left_90|Turn_Right_90", "blend_seconds": 0.12, "phase_sync": false},
+    {"from": "Turn_Left_45|Turn_Right_45|Turn_Left_90|Turn_Right_90", "to": "Idle", "blend_seconds": 0.18, "phase_sync": false},
+    {"from": "Jump_Start", "to": "Jump_Air", "blend_seconds": 0.06, "phase_sync": false},
+    {"from": "Jump_Air", "to": "Jump_Land", "blend_seconds": 0.08, "phase_sync": false},
+    {"from": "Jump_Land", "to": "Idle", "blend_seconds": 0.14, "phase_sync": false}
+  ],
+  "foot_markers": "foot_contact_events.json",
+  "phase_sync_meaning": "Synchronize matching foot-plant events, not only normalized clip time; quadruped walk and gallop have different footfall phases.",
+  "npc_leg_convention": {"L": "character left / +X in Blender", "R": "character right / -X in Blender"},
+  "quadruped_leg_convention": {"FL": "front left", "FR": "front right", "HL": "hind left", "HR": "hind right"},
+  "turn_sign": {"left": "positive Blender Z rotation, positive glTF Y rotation", "right": "negative Blender Z rotation, negative glTF Y rotation"},
+  "shared_indices": "Clip indices are the authored clip_index fields, never GLB animation-array offsets."
+}

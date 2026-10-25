@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <deque>
+#include <memory>
 #include "PerformanceLog.h"
 #include "Dependencies/glew.h"
 
@@ -19,6 +20,8 @@ struct Color
 {
     float r, g, b, a;
 };
+
+class AssetLibrary;
 
 // Pixel-space triangle batch. Coordinates use a top-left origin.
 class Renderer
@@ -74,6 +77,16 @@ public:
     }
 
     void Triangle(Point2 a, Point2 b, Point2 c, Color color);
+    AssetLibrary& Assets();
+
+    void RecordAssetDraw(bool animated, size_t triangles, double cpuMs)
+    {
+        ++m_Stats.assetSubmissions;
+        m_Stats.animatedAssetSubmissions += animated ? 1 : 0;
+        m_Stats.assetTriangles += triangles;
+        m_Stats.assetDrawMs += cpuMs;
+    }
+
     void Quad(Point2 a, Point2 b, Point2 c, Point2 d, Color color);
     void Rect(float x, float y, float width, float height, Color color);
     void Ellipse(Point2 center, float rx, float ry, Color color);
@@ -98,6 +111,8 @@ public:
     }
 
 private:
+    std::unique_ptr<AssetLibrary> m_Assets;
+
     struct Vertex
     {
         float x, y, r, g, b, a;
