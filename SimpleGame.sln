@@ -5,6 +5,8 @@ VisualStudioVersion = 15.0.26730.10
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "SimpleGame", "SimpleGame\SimpleGame.vcxproj", "{25179D6C-FA85-4619-8EDB-AC241382F6CA}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "GLFW", "SimpleGame\Dependencies\GLFW\GLFW.vcxproj", "{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -21,6 +23,14 @@ Global
 		{25179D6C-FA85-4619-8EDB-AC241382F6CA}.Release|x64.Build.0 = Release|x64
 		{25179D6C-FA85-4619-8EDB-AC241382F6CA}.Release|x86.ActiveCfg = Release|Win32
 		{25179D6C-FA85-4619-8EDB-AC241382F6CA}.Release|x86.Build.0 = Release|Win32
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Debug|x64.ActiveCfg = Debug|x64
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Debug|x64.Build.0 = Debug|x64
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Debug|x86.ActiveCfg = Debug|Win32
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Debug|x86.Build.0 = Debug|Win32
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Release|x64.ActiveCfg = Release|x64
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Release|x64.Build.0 = Release|x64
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Release|x86.ActiveCfg = Release|Win32
+		{CD72C1E1-5352-4CF1-A5D2-46D4FBE166D8}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

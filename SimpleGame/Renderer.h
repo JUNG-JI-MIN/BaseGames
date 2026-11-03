@@ -9,7 +9,7 @@
 #include <deque>
 #include <memory>
 #include "PerformanceLog.h"
-#include "Dependencies/glew.h"
+#include "Dependencies/GLEW/include/GL/glew.h"
 
 struct Point2
 {

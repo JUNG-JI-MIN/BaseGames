@@ -33,6 +33,7 @@ public:
                double cpuMs,
                double updateMs,
                double swapMs,
+               double pacingWaitMs,
                int width,
                int height,
                bool hdr);

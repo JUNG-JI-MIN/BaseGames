@@ -9,16 +9,19 @@ but WITHOUT ANY WARRANTY.
 */
 
 #include "stdafx.h"
+
 #include <algorithm>
+#include <array>
 #include <chrono>
-#include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
-#include <windows.h>
-#include "Dependencies/glew.h"
-#include "Dependencies/freeglut.h"
+#include <string>
+
+#include "Dependencies/GLEW/include/GL/glew.h"
+#include "Dependencies/GLFW/include/GLFW/glfw3.h"
 #include "Renderer.h"
 #include "World.h"
 #include "MonitorClient.h"
@@ -26,17 +29,169 @@ but WITHOUT ANY WARRANTY.
 namespace
 {
 Renderer* renderer = nullptr;
+GLFWwindow* gameWindow = nullptr;
 World world;
 MonitorClient monitor;
 std::string monitorWorldId;
-bool keys[256] = {};
-bool arrows[256] = {};
+std::array<bool, GLFW_KEY_LAST + 1> keys = {};
 using Clock = std::chrono::steady_clock;
 Clock::time_point lastTick;
 Clock::time_point nextMonitorSnapshot;
 std::uint64_t monitorSequence = 0;
 float worldTime = 0;
 double pendingUpdateMs = 0;
+
+struct LaunchOptions
+{
+    unsigned short monitorPort = 8765;
+    bool monitorEnabled = true;
+    bool verticalSync = false;
+    double framesPerSecondLimit = 60;
+    double benchmarkSeconds = 0;
+};
+
+void PrintUsage()
+{
+    std::cout << "BaseGames - Living World Prototype\n"
+              << "Usage: SimpleGame.exe [options]\n"
+              << "  --no-monitor             Disable the local JSON monitor endpoint.\n"
+              << "  --world-id ID            Choose the monitor world ID.\n"
+              << "  --monitor-port PORT      Set the local monitor port (1-65535).\n"
+              << "  --seed NUMBER            Replay terrain and village placement.\n"
+              << "  --fps-limit NUMBER       Cap FPS (0 disables the cap; default 60).\n"
+              << "  --vsync                  Wait for the display refresh instead of uncapped swap.\n"
+              << "  --benchmark-seconds SEC  Exit automatically after a timed performance capture.\n"
+              << "  --help                   Show this help.\n"
+              << "WASD/arrows: move; wheel: zoom; E: interact; J: journal; Tab: select NPC.\n"
+              << "1-5: choose; N: society; K: toggle PK; F: attack NPC; V: work/eat; B: letter.\n"
+              << "T: hunting; G: grid; H: postprocess; R: reset view; Esc: close panel/exit.\n";
+}
+
+bool ParseArguments(int argc, char** argv, LaunchOptions& options, bool& helpRequested)
+{
+    for (int i = 1; i < argc; ++i)
+    {
+        const std::string option = argv[i];
+        if (option == "--help" || option == "-h")
+        {
+            helpRequested = true;
+            continue;
+        }
+        if (option == "--no-monitor")
+        {
+            options.monitorEnabled = false;
+            continue;
+        }
+        if (option == "--vsync")
+        {
+            options.verticalSync = true;
+            continue;
+        }
+        if (option == "--world-id" || option == "--monitor-port" || option == "--seed" ||
+            option == "--fps-limit" || option == "--benchmark-seconds")
+        {
+            if (++i >= argc)
+            {
+                std::cerr << option << " requires a value.\n";
+                return false;
+            }
+
+            const std::string value = argv[i];
+            if (option == "--world-id")
+            {
+                if (value.empty() || value.size() > 64 ||
+                    value.find_first_not_of(
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") !=
+                        std::string::npos)
+                {
+                    std::cerr << "--world-id: use 1-64 letters, digits, dots, dashes or underscores.\n";
+                    return false;
+                }
+                monitorWorldId = value;
+                continue;
+            }
+
+            if (option == "--monitor-port")
+            {
+                try
+                {
+                    if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
+                    {
+                        throw std::invalid_argument("port");
+                    }
+                    const unsigned long parsed = std::stoul(value);
+                    if (parsed < 1 || parsed > 65535)
+                    {
+                        throw std::invalid_argument("port");
+                    }
+                    options.monitorPort = static_cast<unsigned short>(parsed);
+                }
+                catch (const std::exception&)
+                {
+                    std::cerr << "--monitor-port must be 1-65535.\n";
+                    return false;
+                }
+                continue;
+            }
+
+            if (option == "--seed")
+            {
+                try
+                {
+                    if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
+                    {
+                        throw std::invalid_argument("seed");
+                    }
+                    world.SetSeed(std::stoull(value));
+                }
+                catch (const std::exception&)
+                {
+                    std::cerr << "Invalid --seed value.\n";
+                    return false;
+                }
+                continue;
+            }
+
+            try
+            {
+                std::size_t parsedCharacters = 0;
+                const double parsed = std::stod(value, &parsedCharacters);
+                if (parsedCharacters != value.size() || !std::isfinite(parsed))
+                {
+                    throw std::invalid_argument("number");
+                }
+
+                if (option == "--fps-limit")
+                {
+                    if (parsed < 0 || parsed > 1000)
+                    {
+                        throw std::invalid_argument("fps");
+                    }
+                    options.framesPerSecondLimit = parsed;
+                }
+                else
+                {
+                    if (parsed < 1 || parsed > 3600)
+                    {
+                        throw std::invalid_argument("duration");
+                    }
+                    options.benchmarkSeconds = parsed;
+                }
+            }
+            catch (const std::exception&)
+            {
+                std::cerr << "Invalid value for " << option << ".\n";
+                return false;
+            }
+            continue;
+        }
+
+        std::cerr << "Unknown option: " << option << '\n';
+        return false;
+    }
+
+    return true;
+}
 
 void UpdateFrameStatistics(double cpuMs, double swapMs)
 {
@@ -77,7 +232,6 @@ void UpdateFrameStatistics(double cpuMs, double swapMs)
         return;
     }
 
-    // Measure completed frame intervals, including updates, timer waits and buffer swaps.
     const double fps = frameCount / elapsed;
     const double frameMilliseconds = elapsed * 1000.0 / frameCount;
     std::ostringstream title;
@@ -87,9 +241,8 @@ void UpdateFrameStatistics(double cpuMs, double swapMs)
           << " | " << world.PlayerX() << ", " << world.PlayerY() << " | chunks " << world.LoadedChunks()
           << " | zoom " << world.Zoom() << " | HDR " << (renderer->PostProcessingActive() ? "ON" : "OFF")
           << " | exposure " << renderer->Exposure();
-    glutSetWindowTitle(title.str().c_str());
+    glfwSetWindowTitle(gameWindow, title.str().c_str());
 
-    // Log a summary instead of writing every frame, which would distort the measurement.
     std::ostringstream log;
     log.precision(1);
     log << std::fixed << "[Performance] FPS=" << fps << " | Frame=" << frameMilliseconds
@@ -117,79 +270,162 @@ void UpdateFrameStatistics(double cpuMs, double swapMs)
     totalCpuMs = totalSwapMs = 0;
 }
 
-void Close()
+void OnGlfwError(int error, const char* description)
 {
-    monitor.Stop();
-    // freeglut invokes this while the window's GL context is still available.
-    delete renderer;
-    renderer = nullptr;
-    PerformanceLog::Get().Flush();
+    const std::string message = description ? description : "(no description)";
+    std::cerr << "[GLFW] " << error << ": " << message << '\n';
+    PerformanceLog::Get().Event("glfw_error", std::to_string(error) + " " + message);
 }
 
-void Display()
+void ClearHeldKeys()
 {
-    if (!renderer)
+    keys.fill(false);
+}
+
+void OnFocusChanged(GLFWwindow*, int focused)
+{
+    if (focused == GLFW_FALSE)
+    {
+        ClearHeldKeys();
+    }
+}
+
+void OnFramebufferResized(GLFWwindow*, int width, int height)
+{
+    if (!renderer || width <= 0 || height <= 0)
     {
         return;
     }
-    const auto start = Clock::now();
-    renderer->BeginFrame();
-    world.Draw(*renderer, worldTime);
-    renderer->EndFrame();
-    const auto beforeSwap = Clock::now();
-    glutSwapBuffers();
-    const auto presented = Clock::now();
-    static Clock::time_point previousPresent;
-    static bool hasPrevious = false;
-    const double intervalMs =
-        hasPrevious ? std::chrono::duration<double, std::milli>(presented - previousPresent).count() : -1;
-    const double cpuMs = std::chrono::duration<double, std::milli>(beforeSwap - start).count();
-    const double swapMs = std::chrono::duration<double, std::milli>(presented - beforeSwap).count();
-    PerformanceLog::Get().Frame(renderer->FrameStats(),
-                                intervalMs,
-                                cpuMs,
-                                pendingUpdateMs,
-                                swapMs,
-                                renderer->Width(),
-                                renderer->Height(),
-                                renderer->PostProcessingActive());
-    previousPresent = presented;
-    hasPrevious = true;
-    pendingUpdateMs = 0;
-    UpdateFrameStatistics(cpuMs, swapMs);
-}
 
-void Resize(int width, int height)
-{
-    if (!renderer)
-    {
-        return;
-    }
     renderer->Resize(width, height);
-    world.Update(0, 0, 0, renderer->Width(), renderer->Height());
-    glutPostRedisplay();
+    PerformanceLog::Get().Event("window_resize",
+                                "framebuffer=" + std::to_string(width) + "x" + std::to_string(height));
 }
 
-void Tick(int)
+void ChangeZoom(double amount)
 {
-    if (!renderer)
+    const double boundedAmount = (std::max)(-10.0, (std::min)(10.0, amount));
+    world.ChangeZoom(std::pow(1.1f, static_cast<float>(boundedAmount)));
+}
+
+void HandleKeyPress(int key, int modifiers)
+{
+    if (key == GLFW_KEY_G)
+    {
+        world.ToggleGrid();
+    }
+    else if (key == GLFW_KEY_H)
+    {
+        renderer->TogglePostProcessing();
+    }
+    else if (key == GLFW_KEY_LEFT_BRACKET)
+    {
+        renderer->AdjustExposure(-.1f);
+    }
+    else if (key == GLFW_KEY_RIGHT_BRACKET)
+    {
+        renderer->AdjustExposure(.1f);
+    }
+    else if (key == GLFW_KEY_E)
+    {
+        world.Interact();
+    }
+    else if (key == GLFW_KEY_J)
+    {
+        world.ToggleJournal();
+    }
+    else if (key == GLFW_KEY_K)
+    {
+        world.TogglePK();
+    }
+    else if (key == GLFW_KEY_T)
+    {
+        world.ToggleHunting();
+    }
+    else if (key == GLFW_KEY_F)
+    {
+        world.AttackNpc();
+    }
+    else if (key == GLFW_KEY_TAB)
+    {
+        world.CycleNpc();
+    }
+    else if (key == GLFW_KEY_N)
+    {
+        world.ToggleSociety();
+    }
+    else if (key == GLFW_KEY_V)
+    {
+        world.WorkNearby();
+    }
+    else if (key == GLFW_KEY_B)
+    {
+        world.SendLetter();
+    }
+    else if (key >= GLFW_KEY_1 && key <= GLFW_KEY_5)
+    {
+        world.Choose(key - GLFW_KEY_0);
+    }
+    else if (key == GLFW_KEY_R)
+    {
+        world.ResetView();
+    }
+    else if (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD ||
+             (key == GLFW_KEY_KP_EQUAL && (modifiers & GLFW_MOD_SHIFT) != 0))
+    {
+        world.ChangeZoom(1.1f);
+    }
+    else if (key == GLFW_KEY_MINUS || key == GLFW_KEY_KP_SUBTRACT)
+    {
+        world.ChangeZoom(1.f / 1.1f);
+    }
+}
+
+void OnKey(GLFWwindow* window, int key, int, int action, int modifiers)
+{
+    if (key < 0 || key > GLFW_KEY_LAST)
     {
         return;
     }
-    const auto now = Clock::now();
-    const float dt = (std::min)(.05f, std::chrono::duration<float>(now - lastTick).count());
-    lastTick = now;
-    // Clear held input when focus moves away, even if key-up was not delivered.
-    const bool focused = GetActiveWindow() && GetForegroundWindow() == GetActiveWindow();
-    if (!focused)
+
+    if (action == GLFW_RELEASE)
     {
-        std::fill(keys, keys + 256, false);
-        std::fill(arrows, arrows + 256, false);
+        keys[static_cast<std::size_t>(key)] = false;
+        return;
     }
-    const float x =
-        static_cast<float>((keys['d'] || arrows[GLUT_KEY_RIGHT]) - (keys['a'] || arrows[GLUT_KEY_LEFT]));
-    const float y =
-        static_cast<float>((keys['s'] || arrows[GLUT_KEY_DOWN]) - (keys['w'] || arrows[GLUT_KEY_UP]));
+
+    if (action != GLFW_PRESS)
+    {
+        return;
+    }
+
+    if (key == GLFW_KEY_ESCAPE)
+    {
+        if (!world.ClosePanel())
+        {
+            glfwSetWindowShouldClose(window, GLFW_TRUE);
+        }
+        return;
+    }
+
+    if (!keys[static_cast<std::size_t>(key)])
+    {
+        HandleKeyPress(key, modifiers);
+    }
+    keys[static_cast<std::size_t>(key)] = true;
+}
+
+void OnScroll(GLFWwindow*, double, double yOffset)
+{
+    ChangeZoom(yOffset);
+}
+
+void UpdateWorld(float dt, Clock::time_point now)
+{
+    const float x = static_cast<float>((keys[GLFW_KEY_D] || keys[GLFW_KEY_RIGHT]) -
+                                       (keys[GLFW_KEY_A] || keys[GLFW_KEY_LEFT]));
+    const float y = static_cast<float>((keys[GLFW_KEY_S] || keys[GLFW_KEY_DOWN]) -
+                                       (keys[GLFW_KEY_W] || keys[GLFW_KEY_UP]));
     const auto updateStart = Clock::now();
     world.Update(dt, x, y, renderer->Width(), renderer->Height());
     if (monitor.Enabled() && now >= nextMonitorSnapshot)
@@ -199,276 +435,235 @@ void Tick(int)
     }
     pendingUpdateMs += std::chrono::duration<double, std::milli>(Clock::now() - updateStart).count();
     worldTime += dt;
-    glutPostRedisplay();
-    glutTimerFunc(16, Tick, 0);
 }
 
-void KeyDown(unsigned char key, int, int)
+double WaitUntil(Clock::time_point deadline)
 {
-    if (key == 27)
+    double totalWaitMs = 0;
+    while (!glfwWindowShouldClose(gameWindow))
     {
-        if (world.ClosePanel())
+        const auto now = Clock::now();
+        if (now >= deadline)
         {
-            return;
+            break;
         }
-        Close();
-        glutLeaveMainLoop();
-        return;
+
+        const double remaining = std::chrono::duration<double>(deadline - now).count();
+        const auto waitStart = Clock::now();
+        glfwWaitEventsTimeout(remaining);
+        totalWaitMs += std::chrono::duration<double, std::milli>(Clock::now() - waitStart).count();
     }
-    key = static_cast<unsigned char>(std::tolower(key));
-    if (!keys[key])
+    return totalWaitMs;
+}
+
+void RenderFrame(Clock::time_point deadline, Clock::time_point& previousPresent, bool& hasPreviousPresent)
+{
+    const auto start = Clock::now();
+    renderer->BeginFrame();
+    world.Draw(*renderer, worldTime);
+    renderer->EndFrame();
+    const auto beforeSwap = Clock::now();
+    glfwSwapBuffers(gameWindow);
+    const auto presented = Clock::now();
+
+    const double intervalMs =
+        hasPreviousPresent ? std::chrono::duration<double, std::milli>(presented - previousPresent).count()
+                           : -1;
+    const double cpuMs = std::chrono::duration<double, std::milli>(beforeSwap - start).count();
+    const double swapMs = std::chrono::duration<double, std::milli>(presented - beforeSwap).count();
+    const double pacingWaitMs = WaitUntil(deadline);
+    PerformanceLog::Get().Frame(renderer->FrameStats(),
+                                intervalMs,
+                                cpuMs,
+                                pendingUpdateMs,
+                                swapMs,
+                                pacingWaitMs,
+                                renderer->Width(),
+                                renderer->Height(),
+                                renderer->PostProcessingActive());
+    previousPresent = presented;
+    hasPreviousPresent = true;
+    pendingUpdateMs = 0;
+    UpdateFrameStatistics(cpuMs, swapMs);
+}
+
+void Shutdown()
+{
+    monitor.Stop();
+    // Destroy GL resources while the GLFW window still owns the current context.
+    delete renderer;
+    renderer = nullptr;
+    if (gameWindow)
     {
-        if (key == 'g')
-        {
-            world.ToggleGrid();
-        }
-        if (key == 'h')
-        {
-            renderer->TogglePostProcessing();
-        }
-        if (key == '[')
-        {
-            renderer->AdjustExposure(-.1f);
-        }
-        if (key == ']')
-        {
-            renderer->AdjustExposure(.1f);
-        }
-        if (key == 'e')
-        {
-            world.Interact();
-        }
-        if (key == 'j')
-        {
-            world.ToggleJournal();
-        }
-        if (key == 'k')
-        {
-            world.TogglePK();
-        }
-        if (key == 't')
-        {
-            world.ToggleHunting();
-        }
-        if (key == 'f')
-        {
-            world.AttackNpc();
-        }
-        if (key == '\t')
-        {
-            world.CycleNpc();
-        }
-        if (key == 'n')
-        {
-            world.ToggleSociety();
-        }
-        if (key == 'v')
-        {
-            world.WorkNearby();
-        }
-        if (key == 'b')
-        {
-            world.SendLetter();
-        }
-        if (key >= '1' && key <= '5')
-        {
-            world.Choose(key - '0');
-        }
-        if (key == 'r')
-        {
-            world.ResetView();
-        }
-        if (key == '+' || key == '=')
-        {
-            world.ChangeZoom(1.1f);
-        }
-        if (key == '-' || key == '_')
-        {
-            world.ChangeZoom(1.f / 1.1f);
-        }
+        glfwDestroyWindow(gameWindow);
+        gameWindow = nullptr;
     }
-    keys[key] = true;
-}
-
-void KeyUp(unsigned char key, int, int)
-{
-    keys[static_cast<unsigned char>(std::tolower(key))] = false;
-}
-
-void SpecialDown(int key, int, int)
-{
-    if (key >= 0 && key < 256)
-    {
-        arrows[key] = true;
-    }
-}
-
-void SpecialUp(int key, int, int)
-{
-    if (key >= 0 && key < 256)
-    {
-        arrows[key] = false;
-    }
-}
-
-void Wheel(int, int direction, int, int)
-{
-    world.ChangeZoom(direction > 0 ? 1.1f : 1.f / 1.1f);
+    glfwTerminate();
+    PerformanceLog::Get().Flush();
 }
 }
 
 int main(int argc, char** argv)
 {
-    unsigned short monitorPort = 8765;
-    bool monitorEnabled = true;
-    // Strip our option before freeglut sees it. Seed replay makes cache and performance comparisons
-    // repeatable.
-    int remaining = 1;
-    for (int i = 1; i < argc; ++i)
+    LaunchOptions options;
+    bool helpRequested = false;
+    if (!ParseArguments(argc, argv, options, helpRequested))
     {
-        const std::string option = argv[i];
-        if (option == "--no-monitor")
-        {
-            monitorEnabled = false;
-            continue;
-        }
-        if (option == "--world-id" || option == "--monitor-port")
-        {
-            if (++i >= argc)
-            {
-                std::cerr << option << " requires a value.\n";
-                return 1;
-            }
-            const std::string value = argv[i];
-            if (option == "--world-id")
-            {
-                if (value.empty() || value.size() > 64 ||
-                    value.find_first_not_of(
-                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") !=
-                        std::string::npos)
-                {
-                    std::cerr << "--world-id: use 1-64 letters, digits, dots, dashes or underscores.\n";
-                    return 1;
-                }
-                monitorWorldId = value;
-            }
-            else
-            {
-                try
-                {
-                    if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
-                    {
-                        throw std::invalid_argument("port");
-                    }
-                    const unsigned long parsed = std::stoul(value);
-                    if (parsed < 1 || parsed > 65535)
-                    {
-                        throw std::invalid_argument("port");
-                    }
-                    monitorPort = static_cast<unsigned short>(parsed);
-                }
-                catch (const std::exception&)
-                {
-                    std::cerr << "--monitor-port must be 1-65535.\n";
-                    return 1;
-                }
-            }
-            continue;
-        }
-        if (std::string(argv[i]) == "--seed")
-        {
-            if (++i >= argc)
-            {
-                std::cerr << "--seed requires an unsigned decimal integer.\n";
-                return 1;
-            }
-            try
-            {
-                const std::string value = argv[i];
-                if (value.empty() || value.find_first_not_of("0123456789") != std::string::npos)
-                {
-                    throw std::invalid_argument("seed");
-                }
-                world.SetSeed(std::stoull(value));
-            }
-            catch (const std::exception&)
-            {
-                std::cerr << "Invalid --seed value.\n";
-                return 1;
-            }
-        }
-        else
-        {
-            argv[remaining++] = argv[i];
-        }
-    }
-    argc = remaining;
-    argv[argc] = nullptr;
-    glutInit(&argc, argv);
-    glutInitContextVersion(3, 3);
-    glutInitContextProfile(GLUT_CORE_PROFILE);
-    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
-    glutInitWindowSize(1280, 800);
-    const int window = glutCreateWindow("BaseGames | Living World Prototype");
-    if (window <= 0)
-    {
+        PrintUsage();
         return 1;
     }
-    glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE, GLUT_ACTION_GLUTMAINLOOP_RETURNS);
+    if (helpRequested)
+    {
+        PrintUsage();
+        return 0;
+    }
+
+    PerformanceLog::Get();
+    glfwSetErrorCallback(OnGlfwError);
+    if (glfwInit() != GLFW_TRUE)
+    {
+        std::cerr << "GLFW initialization failed. See the error above.\n";
+        return 1;
+    }
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+    gameWindow = glfwCreateWindow(1280, 800, "BaseGames | Living World Prototype", nullptr, nullptr);
+    if (!gameWindow)
+    {
+        std::cerr << "Could not create an OpenGL 3.3 window. See the GLFW errors above.\n";
+        glfwTerminate();
+        return 1;
+    }
+
+    glfwMakeContextCurrent(gameWindow);
+    glfwSwapInterval(options.verticalSync ? 1 : 0);
+
     glewExperimental = GL_TRUE;
-    const GLenum result = glewInit();
-    if (result != GLEW_OK || !GLEW_VERSION_3_3)
+    const GLenum glewResult = glewInit();
+    // GLEW may probe a legacy enum while initializing a core profile context.
+    while (glGetError() != GL_NO_ERROR)
     {
-        std::cerr << "OpenGL 3.3 is required. GLEW: " << glewGetErrorString(result) << '\n';
-        glutDestroyWindow(window);
+    }
+    if (glewResult != GLEW_OK || !GLEW_VERSION_3_3)
+    {
+        const char* detail = reinterpret_cast<const char*>(glewGetErrorString(glewResult));
+        std::cerr << "OpenGL 3.3 is required. GLEW: " << (detail ? detail : "unknown error") << '\n';
+        glfwDestroyWindow(gameWindow);
+        gameWindow = nullptr;
+        glfwTerminate();
         return 1;
     }
-    renderer = new Renderer(1280, 800);
+
+    int framebufferWidth = 0;
+    int framebufferHeight = 0;
+    glfwGetFramebufferSize(gameWindow, &framebufferWidth, &framebufferHeight);
+    if (framebufferWidth <= 0 || framebufferHeight <= 0)
+    {
+        framebufferWidth = 1280;
+        framebufferHeight = 800;
+    }
+
+    try
+    {
+        renderer = new Renderer(framebufferWidth, framebufferHeight);
+    }
+    catch (const std::exception& error)
+    {
+        std::cerr << "Renderer initialization failed: " << error.what() << '\n';
+        Shutdown();
+        return 1;
+    }
     if (!renderer->IsInitialized())
     {
         std::cerr << "Renderer initialization failed. See the initialization errors above.\n";
-        Close();
-        glutDestroyWindow(window);
+        Shutdown();
         return 1;
     }
+
+    glfwSetFramebufferSizeCallback(gameWindow, OnFramebufferResized);
+    glfwSetWindowFocusCallback(gameWindow, OnFocusChanged);
+    glfwSetKeyCallback(gameWindow, OnKey);
+    glfwSetScrollCallback(gameWindow, OnScroll);
+
     world.Update(0, 0, 0, renderer->Width(), renderer->Height());
-    if (monitorEnabled)
+    if (options.monitorEnabled)
     {
         if (monitorWorldId.empty())
         {
             monitorWorldId = "world-" + std::to_string(world.Seed());
         }
-        monitor.Start(monitorWorldId, monitorPort);
+        monitor.Start(monitorWorldId, options.monitorPort);
     }
+
+    const char* glfwVersion = glfwGetVersionString();
+    PerformanceLog::Get().Event("framework",
+                                std::string("window=GLFW ") + (glfwVersion ? glfwVersion : "unknown") +
+                                    " vsync=" + std::to_string(options.verticalSync) +
+                                    " fps_limit=" + std::to_string(options.framesPerSecondLimit));
     PerformanceLog::Get().Event("world",
                                 "seed=" + std::to_string(world.Seed()) +
-                                    " timer_ms=16 viewport=" + std::to_string(renderer->Width()) + "x" +
+                                    " framebuffer=" + std::to_string(renderer->Width()) + "x" +
                                     std::to_string(renderer->Height()));
+
     std::cout
-        << "BaseGames - Living World Prototype\n"
+        << "BaseGames - Living World Prototype (GLFW)\n"
         << "WASD / arrows: move; auto-aim/fire/pickup; wheel: zoom; E: interact; J: journal.\n"
         << "Tab: select NPC; 1-5: dialogue/trade; N: society inspector; K: toggle PK; F: attack NPC.\n"
         << "V: work at field/hunting ground/ruins, otherwise eat food. R: new life after death / reset "
            "zoom.\n"
         << "Death creates an independent NPC with your name and history. The world continues across lives.\n"
-        << "H: postprocess; Esc: close panel/exit. NPC simulation continues during panels and loss of "
-           "focus.\n"
-        << "Session only: quitting loses society state. --seed replays terrain, not saved characters.\n"
-        << "NPC decisions, paths, economy and inheritance are logged as society/* events in Diagnostics.\n"
+        << "H: postprocess; Esc: close panel/exit. NPC simulation continues while unfocused or minimized.\n"
         << "Performance: console summary every 0.5 seconds; per-frame CSV and mesh events in Diagnostics.\n"
         << "World seed: " << world.Seed() << " (replay with --seed " << world.Seed() << ").\n";
-    glutDisplayFunc(Display);
-    glutReshapeFunc(Resize);
-    glutKeyboardFunc(KeyDown);
-    glutKeyboardUpFunc(KeyUp);
-    glutSpecialFunc(SpecialDown);
-    glutSpecialUpFunc(SpecialUp);
-    glutMouseWheelFunc(Wheel);
-    glutCloseFunc(Close);
-    glutIgnoreKeyRepeat(1);
+
     lastTick = Clock::now();
-    glutTimerFunc(16, Tick, 0);
-    glutMainLoop();
-    monitor.Stop();
+    nextMonitorSnapshot = lastTick;
+    const auto sessionStart = lastTick;
+    auto previousPresent = Clock::time_point{};
+    bool hasPreviousPresent = false;
+    bool lastMinimized = false;
+    const auto frameInterval = options.framesPerSecondLimit > 0
+                                   ? std::chrono::duration_cast<Clock::duration>(
+                                         std::chrono::duration<double>(1.0 / options.framesPerSecondLimit))
+                                   : Clock::duration::zero();
+
+    while (!glfwWindowShouldClose(gameWindow))
+    {
+        glfwPollEvents();
+        const auto now = Clock::now();
+        const float dt = (std::min)(.05f, std::chrono::duration<float>(now - lastTick).count());
+        lastTick = now;
+
+        const bool minimized = glfwGetWindowAttrib(gameWindow, GLFW_ICONIFIED) == GLFW_TRUE ||
+                               renderer->Width() <= 0 || renderer->Height() <= 0;
+        if (minimized != lastMinimized)
+        {
+            PerformanceLog::Get().Event("window_state", minimized ? "minimized" : "restored");
+            lastMinimized = minimized;
+        }
+
+        UpdateWorld(dt, now);
+
+        if (!minimized)
+        {
+            RenderFrame(now + frameInterval, previousPresent, hasPreviousPresent);
+        }
+
+        if (options.benchmarkSeconds > 0 &&
+            std::chrono::duration<double>(Clock::now() - sessionStart).count() >= options.benchmarkSeconds)
+        {
+            glfwSetWindowShouldClose(gameWindow, GLFW_TRUE);
+        }
+
+        if (minimized)
+        {
+            WaitUntil(Clock::now() + std::chrono::milliseconds(50));
+        }
+    }
+
+    Shutdown();
     return 0;
 }

@@ -60,7 +60,7 @@ PerformanceLog::PerformanceLog()
         return;
     }
     std::wcout << L"[Performance] Session logs: " << m_Directory.wstring() << L'\n';
-    Event("session", "schema=3 renderer=ordered_triangle_atlas_v1 cpu_and_interval_ms_are_not_gpu_time");
+    Event("session", "schema=4 renderer=ordered_triangle_atlas_v1 cpu_and_interval_ms_are_not_gpu_time");
 #ifdef _DEBUG
     Event("build", "configuration=Debug");
 #else
@@ -74,7 +74,8 @@ void PerformanceLog::OpenFrames()
     m_Frames.clear();
     m_Frames.open(m_Directory / ("frames-" + std::to_string(m_FramePart % 4) + ".csv"));
     m_Frames
-        << "seconds,frame,interval_ms,cpu_render_ms,cpu_update_ms,swap_ms,width,height,hdr,world_draws,ui_"
+        << "seconds,frame,interval_ms,cpu_render_ms,cpu_update_ms,swap_ms,pacing_wait_ms,width,height,hdr,"
+           "world_draws,ui_"
            "draws,post_draws,"
            "triangle_instances,mesh_submissions,primitive_submissions,cache_hits,cache_misses,mesh_builds,"
            "built_vertices,disk_loads,disk_saves,disk_rejects,evictions,atlas_upload_bytes,instance_upload_"
@@ -106,6 +107,7 @@ void PerformanceLog::Frame(const RenderFrameStats& s,
                            double cpuMs,
                            double updateMs,
                            double swapMs,
+                           double pacingWaitMs,
                            int width,
                            int height,
                            bool hdr)
@@ -121,15 +123,16 @@ void PerformanceLog::Frame(const RenderFrameStats& s,
         Event("log_rotation", "frame_part=" + std::to_string(m_FramePart));
     }
     m_Frames << std::fixed << std::setprecision(4) << Seconds() - m_Start << ',' << s.frame << ','
-             << intervalMs << ',' << cpuMs << ',' << updateMs << ',' << swapMs << ',' << width << ','
-             << height << ',' << hdr << ',' << s.worldDraws << ',' << s.uiDraws << ',' << s.postDraws << ','
-             << s.instances << ',' << s.meshSubmissions << ',' << s.primitiveSubmissions << ',' << s.cacheHits
-             << ',' << s.cacheMisses << ',' << s.meshBuilds << ',' << s.builtVertices << ',' << s.diskLoads
-             << ',' << s.diskSaves << ',' << s.diskRejects << ',' << s.evictions << ',' << s.atlasUploadBytes
-             << ',' << s.instanceUploadBytes << ',' << s.capacityFlushes << ',' << s.limitFlushes << ','
-             << s.residentMeshes << ',' << s.residentBytes << ',' << s.buildMs << ',' << s.cacheIoMs << ','
-             << s.submitMs << ',' << s.sceneSyncMs << ',' << s.sceneTraversalMs << ',' << s.assetSubmissions
-             << ',' << s.animatedAssetSubmissions << ',' << s.assetTriangles << ',' << s.assetDrawMs << '\n';
+             << intervalMs << ',' << cpuMs << ',' << updateMs << ',' << swapMs << ',' << pacingWaitMs << ','
+             << width << ',' << height << ',' << hdr << ',' << s.worldDraws << ',' << s.uiDraws << ','
+             << s.postDraws << ',' << s.instances << ',' << s.meshSubmissions << ',' << s.primitiveSubmissions
+             << ',' << s.cacheHits << ',' << s.cacheMisses << ',' << s.meshBuilds << ',' << s.builtVertices
+             << ',' << s.diskLoads << ',' << s.diskSaves << ',' << s.diskRejects << ',' << s.evictions << ','
+             << s.atlasUploadBytes << ',' << s.instanceUploadBytes << ',' << s.capacityFlushes << ','
+             << s.limitFlushes << ',' << s.residentMeshes << ',' << s.residentBytes << ',' << s.buildMs << ','
+             << s.cacheIoMs << ',' << s.submitMs << ',' << s.sceneSyncMs << ',' << s.sceneTraversalMs << ','
+             << s.assetSubmissions << ',' << s.animatedAssetSubmissions << ',' << s.assetTriangles << ','
+             << s.assetDrawMs << '\n';
     if (++m_FrameRows % 120 == 0)
     {
         Flush();
