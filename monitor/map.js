@@ -164,8 +164,21 @@
         const snapshot = world.snapshot;
         const towns = new Map(snapshot.villages.map((town) => [town.id, town]));
         const leaders = new Set(snapshot.villages.map((town) => town.leader_id).filter(Boolean));
+        const townColors = (town) => (town?.architecture_morality || 0) > 25 ? "#b8ac77" :
+            ((town?.architecture_morality || 0) < -25 ? "#83505e" : "#7c9aad");
         for (const town of snapshot.villages)
             box(town.x, town.y, (town.radius || 6) * 2, (town.radius || 6) * 2, "#213529", "#456348");
+        for (const river of snapshot.waterways || [])
+        {
+            const length = Math.hypot(river.x2 - river.x1, river.y2 - river.y1);
+            if (!length) continue;
+            const dx = (river.x2 - river.x1) / length, dy = (river.y2 - river.y1) / length;
+            const half = river.width / 2;
+            polygon([[river.x1 - dy * half, river.y1 + dx * half],
+                [river.x2 - dy * half, river.y2 + dx * half],
+                [river.x2 + dy * half, river.y2 - dx * half],
+                [river.x1 + dy * half, river.y1 - dx * half]], "#235467", null);
+        }
         for (const road of snapshot.roads || [])
         {
             const a = towns.get(road.from_village_id), b = towns.get(road.to_village_id);
@@ -179,6 +192,24 @@
         }
         for (const path of snapshot.village_paths || [])
             box((path.x1 + path.x2) / 2, path.y1, path.x2 - path.x1 + path.width, path.width, "#776348", null);
+        for (const bridge of snapshot.bridges || [])
+            box(bridge.x, bridge.y, 1, 1, "#bd965f", null);
+        for (const town of snapshot.villages)
+        {
+            if (!town.boundary_radius) continue;
+            const r = town.boundary_radius, x = Math.floor(town.x) + .5, y = Math.floor(town.y) + .5;
+            const color = ["", "#775439", "#8d9393", "#bec4be"][town.technology || 1];
+            for (const sign of [-1, 1])
+            {
+                // Leave the same five-tile gates as the playable world.
+                for (const side of [-1, 1])
+                {
+                    const center = side * (r + 3) / 2;
+                    box(x + sign * r, y + center, 1, r - 2, color, null);
+                    box(x + center, y + sign * r, r - 2, 1, color, null);
+                }
+            }
+        }
         if (get("map-houses").checked)
         {
             for (const farm of snapshot.farms || [])
@@ -188,7 +219,9 @@
                 const selected = picked?.kind === "house" && picked.id === house.id;
                 const colors = ["#8d7961", "#797c74", "#9c795b", "#b29a78", "#8d8e81", "#a18467"];
                 const vertices = box(house.x, house.y, house.width || 1, house.depth || 1,
-                    colors[house.style || 0], selected ? "#fff1ae" : "#3c3026");
+                    towns.get(house.home_village_id)?.architecture_morality !== undefined
+                        ? townColors(towns.get(house.home_village_id)) : colors[house.style || 0],
+                    selected ? "#fff1ae" : "#3c3026");
                 const p = pixel(house.x, house.y);
                 if (p.x > -20 && p.y > -20 && p.x < width + 20 && p.y < height + 20)
                 {

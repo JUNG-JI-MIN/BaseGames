@@ -77,13 +77,27 @@ npcs의 각 요소:
 
 - id, name, owner_id, home_village_id, phase: 문자열. owner_id는 NPC 또는 빈 문자열(이주 후 빈 밭)을 참조하고
   home_village_id는 소유자와 같은 마을을 참조한다. 한 NPC는 한 밭만 소유한다.
-- x, y: 중심 좌표. chunk_x, chunk_y: 정수 청크 좌표. 현재 게임은 8×8타일 청크를 사용한다.
+- x, y: 중심 좌표. chunk_x, chunk_y: 정수 청크 좌표. 현재 게임은 20×20타일 청크를 사용한다.
+  world.chunk_size에 청크 한 변의 타일 수를 보낸다. 기존 메시지는 이 필드를 생략할 수 있다.
 - phase_code: 0 터, 1 개간 완료, 2 파종, 3 성장, 4 수확 가능.
 - growth, care: 0~1 숫자.
 - stored_food, harvests: 0 이상 정수. capacity: 양의 정수.
   stored_food는 capacity 이하여야 한다.
 
 farms 및 새 선택 필드를 생략한 기존 v1 메시지도 수신한다.
+
+2026-11-03 지형·건축 선택 필드:
+
+- villages.architecture_morality: -100~100. 주민 평균 40%, 이장 성향 60%를 반영한 건축 성향.
+- villages.technology: 1 목책, 2 돌담, 3 성벽. 주민 평균 지능·마을 지식·유지 상태로 발전하며 하락하지 않는다.
+- villages.boundary_radius: 중심 타일로부터 경계까지의 거리. 현재 18이며 동서남북에 5타일 문을 둔다.
+- waterways: 최대 2,048개의 강 중심선 구간. 각 구간은 x1, y1, x2, y2, width를 가진다.
+  현재 일곱 마을 지역(-144~160)의 근사 지도이며 실제 게임 지형은 타일 단위로 판정한다.
+- bridges: 최대 4,096개의 통행 가능한 다리 타일 중심 좌표(x, y).
+
+지도는 강을 파란색, 다리를 황갈색으로 표시하고 집 색은 건축 성향을 따른다.
+새 선택 필드를 생략한 기존 메시지도 계속 수용한다.
+
 다만 비어 있지 않은 npc.farm_id를 보내면 대응하는 farms 항목도 필요하다.
 밭 창고 식량은 villages의 시장 재고에 합산하지 않는다.
 소유자가 죽거나 은퇴해도 밭 ID와 재고는 해당 세션에서 유지된다.

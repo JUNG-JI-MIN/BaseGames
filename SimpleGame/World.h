@@ -151,7 +151,13 @@ private:
     int m_SelectedNpc = 0, m_TalkingNpc = 0, m_PlayerPersonId = 1, m_NextPersonId = 100;
     int m_LifeNumber = 1;
     float m_PlayerAttackIn = 0;
-    static const int ChunkSize = 8;
+    static const int ChunkSize = 20;
+    Color TownTint(int town) const;
+    int TownTechnology(int town) const;
+    bool RiverAt(double x, double y) const;
+    double RiverCenter(int axis, double position) const;
+    int BoundaryTown(std::int64_t x, std::int64_t y) const;
+    void DrawBoundary(Renderer& renderer, int town, bool alongX, const ActorTransform& at) const;
     enum class Prop
     {
         None,
@@ -159,7 +165,8 @@ private:
         Rock,
         House,
         Fire,
-        Villager
+        Villager,
+        Wall
     };
 
     struct Tile
@@ -167,12 +174,14 @@ private:
         bool road;
         float variation;
         Prop prop;
+        bool water = false, bridge = false;
     };
 
     using Coord = std::int64_t;
     using Key = std::pair<Coord, Coord>;
     using Chunk = std::array<Tile, ChunkSize * ChunkSize>;
-    std::map<Key, int> m_HouseTiles, m_FarmChunks;
+    std::map<Key, int> m_HouseTiles;
+    std::multimap<Key, int> m_FarmChunks;
     std::map<Key, int> m_VillagePaths;
     std::string FarmTerrainKey(const Key& chunk) const;
     static Coord ChunkAt(double position);

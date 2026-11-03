@@ -11,11 +11,40 @@ bool World::BuildNpcRoute(SocietyNpc& npc)
     std::vector<std::pair<double, double>> stops;
     const int startTown = NearestTown(npc.x, npc.y);
     const int endTown = NearestTown(npc.destinationX, npc.destinationY);
-    if (startTown != endTown && std::hypot(npc.x - npc.destinationX, npc.y - npc.destinationY) > 48)
+    if (startTown != endTown)
     {
         for (int town : TownRoute(startTown, endTown))
         {
             stops.push_back({m_Towns[town].x, m_Towns[town].y});
+        }
+    }
+    else
+    {
+        const auto& town = m_Towns[startTown];
+        auto inside = [&](double x, double y)
+        {
+            return std::abs(x - town.x) < 18.5 && std::abs(y - town.y) < 18.5;
+        };
+        if (inside(npc.x, npc.y) != inside(npc.destinationX, npc.destinationY))
+        {
+            // Explicitly route local farm trips through a gate. A short corner-to-field
+            // search rectangle otherwise excludes both gates around that corner.
+            const int directions[][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            std::pair<double, double> gate;
+            double best = 1e30;
+            for (const auto& direction : directions)
+            {
+                const double x = town.x + direction[0] * 18;
+                const double y = town.y + direction[1] * 18;
+                const double distance = std::abs(npc.x - x) + std::abs(npc.y - y) +
+                                        std::abs(npc.destinationX - x) + std::abs(npc.destinationY - y);
+                if (distance < best)
+                {
+                    best = distance;
+                    gate = {x, y};
+                }
+            }
+            stops.push_back(gate);
         }
     }
     stops.push_back({npc.destinationX, npc.destinationY});

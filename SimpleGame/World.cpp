@@ -18,6 +18,46 @@ World::Coord World::ChunkAt(double position)
     return static_cast<Coord>(std::floor(position / ChunkSize));
 }
 
+bool World::RiverAt(double x, double y) const
+{
+    // Two meandering waterways divide the existing region between town centres.
+    return std::abs(x - RiverCenter(0, y)) < 4.5 ||
+           std::abs(y - RiverCenter(1, x)) < 4.5;
+}
+
+double World::RiverCenter(int axis, double position) const
+{
+    return axis == 0 ? 52.5 + std::sin(position * .045) * 4 :
+                       51.5 + std::sin(position * .04) * 4;
+}
+
+int World::BoundaryTown(Coord x, Coord y) const
+{
+    for (int i = 0; i < TownCount; ++i)
+    {
+        const Coord dx = std::abs(x - static_cast<Coord>(std::floor(m_Towns[i].x)));
+        const Coord dy = std::abs(y - static_cast<Coord>(std::floor(m_Towns[i].y)));
+        // Five-tile gates on all four sides preserve access to roads and farmland.
+        if ((dx == 18 && dy <= 18 && dy > 2) || (dy == 18 && dx <= 18 && dx > 2))
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+Color World::TownTint(int town) const
+{
+    const float morality = m_Towns[town].architectureMorality;
+    return morality > 25 ? Color{1.f, .96f, .76f, 1} :
+           (morality < -25 ? Color{.80f, .48f, .57f, 1} : Color{.72f, .85f, 1.f, 1});
+}
+
+int World::TownTechnology(int town) const
+{
+    return m_Towns[town].technology;
+}
+
 std::uint64_t World::Hash(Coord x, Coord y) const
 {
     // Unsigned arithmetic makes the seeded hash well-defined for negative coordinates.
@@ -31,20 +71,35 @@ std::uint64_t World::Hash(Coord x, Coord y) const
 
 World::Tile World::Generate(Coord x, Coord y) const
 {
-    const int lx = static_cast<int>((x % ChunkSize + ChunkSize) % ChunkSize);
-    const int ly = static_cast<int>((y % ChunkSize + ChunkSize) % ChunkSize);
-    const Coord cx = (x - lx) / ChunkSize;
-    const Coord cy = (y - ly) / ChunkSize;
+    // Terrain spacing stays in world tiles, independently of streaming chunks.
+    constexpr int terrainPeriod = 8;
+    const int lx = static_cast<int>((x % terrainPeriod + terrainPeriod) % terrainPeriod);
+    const int ly = static_cast<int>((y % terrainPeriod + terrainPeriod) % terrainPeriod);
+    const Coord cx = (x - lx) / terrainPeriod;
+    const Coord cy = (y - ly) / terrainPeriod;
     const auto hash = Hash(x, y);
     const bool settlement = (cx == 0 && cy == 0) || Hash(cx, cy) % 7 == 0;
 
-    // Shared two-tile roads and clear chunk borders form a connected global network.
+    // Retain the original eight-tile terrain rhythm when streaming chunks change size.
     Tile tile = {
         lx == 3 || lx == 4 || ly == 3 || ly == 4, static_cast<float>(hash % 100) / 100.f, Prop::None};
 
-    // Keep the existing chunk scale, but reserve connected, walkable settlement/work footprints.
+    // Reserve connected settlement and work footprints in world coordinates.
     if (m_SocietyReady)
     {
+        if (RiverAt(x + .5, y + .5))
+        {
+            tile.water = true;
+            tile.bridge = OnIntertownRoad(x + .5, y + .5);
+            tile.road = tile.bridge;
+            return tile;
+        }
+        if (BoundaryTown(x, y) >= 0)
+        {
+            tile.prop = Prop::Wall;
+            tile.road = false;
+            return tile;
+        }
         const auto house = m_HouseTiles.find(Key(x, y));
         if (house != m_HouseTiles.end())
         {
@@ -52,8 +107,8 @@ World::Tile World::Generate(Coord x, Coord y) const
             tile.road = false;
             return tile;
         }
-        const auto field = m_FarmChunks.find(Key(cx, cy));
-        if (field != m_FarmChunks.end())
+        const auto fields = m_FarmChunks.equal_range(Key(ChunkAt(x + .5), ChunkAt(y + .5)));
+        for (auto field = fields.first; field != fields.second; ++field)
         {
             const auto& plot = m_Farms[field->second];
             const double dx = std::abs(x + .5 - plot.x), dy = std::abs(y + .5 - plot.y);
@@ -153,12 +208,23 @@ bool World::CanStand(double x, double y) const
     {
         for (Coord ix = tx - 1; ix <= tx + 1; ++ix)
         {
-            const Prop prop = Generate(ix, iy).prop;
+            const Tile tile = Generate(ix, iy);
+            const Prop prop = tile.prop;
+            if (tile.water && !tile.bridge)
+            {
+                const double dx = (std::max)(0.0, std::abs(x - (ix + .5)) - .5);
+                const double dy = (std::max)(0.0, std::abs(y - (iy + .5)) - .5);
+                if (dx * dx + dy * dy < .16 * .16)
+                {
+                    return false;
+                }
+            }
             if (prop == Prop::None || prop == Prop::Villager)
             {
                 continue;
             }
-            const double half = prop == Prop::House ? .48 : (prop == Prop::Tree ? .17 : .25);
+            const double half = prop == Prop::Wall ? .5 :
+                                (prop == Prop::House ? .48 : (prop == Prop::Tree ? .17 : .25));
             const double dx = (std::max)(0.0, std::abs(x - (ix + .5)) - half);
             const double dy = (std::max)(0.0, std::abs(y - (iy + .5)) - half);
             if (dx * dx + dy * dy < .16 * .16)
@@ -247,13 +313,14 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
     CreateHeir();
     m_CameraX = m_PlayerX;
     m_CameraY = m_PlayerY;
-    const Coord cx = ChunkAt(m_CameraX), cy = ChunkAt(m_CameraY);
     // Include vertical prop height so roofs do not disappear at the lower screen edge.
     const double span = width / (128.0 * m_Zoom) + height / (64.0 * m_Zoom) + 6;
-    const int radius = static_cast<int>(std::ceil(span / ChunkSize)) + 1;
+    const Coord left = ChunkAt(m_CameraX - span), right = ChunkAt(m_CameraX + span);
+    const Coord top = ChunkAt(m_CameraY - span), bottom = ChunkAt(m_CameraY + span);
     for (auto it = m_Chunks.begin(); it != m_Chunks.end();)
     {
-        if (std::abs(it->first.first - cx) > radius || std::abs(it->first.second - cy) > radius)
+        if (it->first.first < left || it->first.first > right ||
+            it->first.second < top || it->first.second > bottom)
         {
             it = m_Chunks.erase(it);
         }
@@ -262,9 +329,9 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
             ++it;
         }
     }
-    for (Coord y = cy - radius; y <= cy + radius; ++y)
+    for (Coord y = top; y <= bottom; ++y)
     {
-        for (Coord x = cx - radius; x <= cx + radius; ++x)
+        for (Coord x = left; x <= right; ++x)
         {
             const Key key(x, y);
             if (m_Chunks.find(key) != m_Chunks.end())

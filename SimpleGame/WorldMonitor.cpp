@@ -75,6 +75,7 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
         << ",\"session_id\":" << Quote(sessionId) << ",\"sequence\":" << sequence
         << ",\"sent_at_ms\":" << sentAt << ",\"world\":{\"seed\":" << Quote(std::to_string(m_WorldSeed))
         << ",\"simulation_seconds\":" << Number(m_SocietyTime) << ",\"loaded_chunks\":" << m_Chunks.size()
+        << ",\"chunk_size\":" << ChunkSize
         << ",\"monster_scope\":\"loaded_near_player\"}"
         << ",\"player\":{\"id\":" << Quote(std::to_string(m_PlayerPersonId))
         << ",\"name\":" << Quote(m_Player.name) << ",\"x\":" << Number(m_PlayerX)
@@ -94,6 +95,8 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"character\":" << Quote(town.character)
             << ",\"leader_id\":" << Quote(town.leader ? std::to_string(town.leader) : "")
             << ",\"average_morality\":" << Number(town.averageMorality)
+            << ",\"architecture_morality\":" << Number(town.architectureMorality)
+            << ",\"technology\":" << TownTechnology(static_cast<int>(i)) << ",\"boundary_radius\":18"
             << ",\"average_strength\":" << Number(town.averageStrength)
             << ",\"average_intelligence\":" << Number(town.averageIntelligence)
             << ",\"average_agility\":" << Number(town.averageAgility) << "}";
@@ -251,6 +254,40 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"expires_seconds\":" << Number(letter.expires)
             << ",\"x\":" << Number(carrier ? carrier->x : letter.x)
             << ",\"y\":" << Number(carrier ? carrier->y : letter.y) << "}";
+    }
+    out << "],\"waterways\":[";
+    // Geometry covers the seven-town region; water continues procedurally beyond this map extent.
+    bool firstWater = true;
+    for (int axis = 0; axis < 2; ++axis)
+    {
+        for (int at = -144; at < 160; at += 4)
+        {
+            const double a = RiverCenter(axis, at), b = RiverCenter(axis, at + 4);
+            out << (firstWater ? "" : ",") << "{\"x1\":" << (axis == 0 ? a : at)
+                << ",\"y1\":" << (axis == 0 ? at : a) << ",\"x2\":" << (axis == 0 ? b : at + 4)
+                << ",\"y2\":" << (axis == 0 ? at + 4 : b) << ",\"width\":9}";
+            firstWater = false;
+        }
+    }
+    out << "],\"bridges\":[";
+    bool firstBridge = true;
+    for (const auto& road : m_Roads)
+    {
+        const auto& a = m_Towns[road.first];
+        const auto& b = m_Towns[road.second];
+        for (Coord y = static_cast<Coord>(std::floor((std::min)(a.y, b.y) - 1.5));
+             y <= static_cast<Coord>(std::ceil((std::max)(a.y, b.y) + 1.5)); ++y)
+        {
+            for (Coord x = static_cast<Coord>(std::floor((std::min)(a.x, b.x) - 1.5));
+                 x <= static_cast<Coord>(std::ceil((std::max)(a.x, b.x) + 1.5)); ++x)
+            {
+                if (RiverAt(x + .5, y + .5) && OnIntertownRoad(x + .5, y + .5))
+                {
+                    out << (firstBridge ? "" : ",") << "{\"x\":" << x + .5 << ",\"y\":" << y + .5 << "}";
+                    firstBridge = false;
+                }
+            }
+        }
     }
     out << "],\"news\":[";
     for (size_t i = 0; i < m_SocietyNews.size() && i < 12; ++i)

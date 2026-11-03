@@ -22,7 +22,7 @@ void World::DrawTerrain(Renderer& r,
                         const Key& key,
                         const ActorTransform& transform) const
 {
-    const std::string mesh = "terrain/organic-villages-v4/" + std::to_string(m_WorldSeed) + "/" +
+    const std::string mesh = "terrain/rivers-chunk20-v1/" + std::to_string(m_WorldSeed) + "/" +
                              std::to_string(key.first) + "/" + std::to_string(key.second) + "/" +
                              FarmTerrainKey(key) + (m_Grid ? "/grid" : "/plain");
     r.DrawCachedMesh(
@@ -42,11 +42,31 @@ void World::DrawTerrain(Renderer& r,
                     const Tile& tile = chunk[y * ChunkSize + x];
                     const float fx = static_cast<float>(x), fy = static_cast<float>(y);
                     Color color = tile.road ? Color{.28f, .25f, .20f, 1} : Color{.16f, .215f, .18f, 1};
+                    if (tile.water)
+                    {
+                        color = {.075f, .24f, .30f, 1};
+                    }
                     const float factor = .88f + tile.variation * .22f;
                     color.r *= factor;
                     color.g *= factor;
                     color.b *= factor;
                     r.Quad(local(fx, fy), local(fx + 1, fy), local(fx + 1, fy + 1), local(fx, fy + 1), color);
+                    if (tile.bridge)
+                    {
+                        // Cached wooden deck follows the full road width across either river.
+                        for (int plank = 0; plank < 4; ++plank)
+                        {
+                            const float y0 = fy + plank * .25f;
+                            r.Quad(local(fx, y0), local(fx + 1, y0),
+                                   local(fx + 1, y0 + .23f), local(fx, y0 + .23f),
+                                   {.48f, .34f, .21f, 1});
+                        }
+                    }
+                    else if (tile.water)
+                    {
+                        const Point2 p = local(fx + .5f, fy + .5f);
+                        r.Rect(p.x - 8, p.y, 16, 1, {.17f, .39f, .44f, 1});
+                    }
                     if (m_Grid)
                     {
                         Color grid = {color.r * 1.2f, color.g * 1.2f, color.b * 1.2f, 1};
@@ -108,15 +128,56 @@ void World::SyncScene(Renderer& renderer)
                                     {
                                         DrawTerrain(r, chunk, key, world);
                                     });
-        const Point2 center = Project(x + 4, y + 4, 0, renderer);
-        terrain.SetVisible(center.x >= -300 * m_Zoom && center.x <= renderer.Width() + 300 * m_Zoom &&
-                           center.y >= -160 * m_Zoom && center.y <= renderer.Height() + 260 * m_Zoom);
+        const Point2 center = Project(x + ChunkSize * .5, y + ChunkSize * .5, 0, renderer);
+        const float halfWidth = ChunkSize * 32.f * m_Zoom;
+        const float halfHeight = ChunkSize * 16.f * m_Zoom;
+        terrain.SetVisible(center.x >= -halfWidth && center.x <= renderer.Width() + halfWidth &&
+                           center.y >= -halfHeight && center.y <= renderer.Height() + halfHeight + 160 * m_Zoom);
 
         for (int ly = 0; ly < ChunkSize; ++ly)
         {
             for (int lx = 0; lx < ChunkSize; ++lx)
             {
                 const Tile tile = chunk[ly * ChunkSize + lx];
+                if (tile.bridge)
+                {
+                    const double bx = x + lx + .5, by = y + ly + .5;
+                    const Point2 screen = Project(bx, by, 0, renderer);
+                    if (screen.x >= -80 && screen.x <= renderer.Width() + 80 &&
+                        screen.y >= -40 && screen.y <= renderer.Height() + 80)
+                    {
+                        for (int axis = 0; axis < 2; ++axis)
+                        {
+                            for (int side : {-1, 1})
+                            {
+                                if (OnIntertownRoad(bx + (axis == 0 ? side : 0),
+                                                    by + (axis == 1 ? side : 0)))
+                                {
+                                    continue;
+                                }
+                                PlaceActor(name + "/bridge/" + std::to_string(ly * ChunkSize + lx) + "/" +
+                                               std::to_string(axis) + "/" + std::to_string(side),
+                                           name, ActorLayer::Object,
+                                           {lx + .5 + (axis == 0 ? side * .44 : 0),
+                                            ly + .5 + (axis == 1 ? side * .44 : 0), 0, 1},
+                                           [this, axis](Renderer& r, const ActorTransform& at, float)
+                                           {
+                                               r.DrawCachedMesh("bridge/rail/v1/" + std::to_string(axis),
+                                                   Project(at.x, at.y, 0, r), m_Zoom,
+                                                   [&]()
+                                                   {
+                                                       const float dx = 16, dy = axis == 0 ? -8.f : 8.f;
+                                                       const Color wood{.38f, .25f, .14f, 1};
+                                                       r.Rect(-dx - 1, -dy - 19, 3, 22, wood);
+                                                       r.Rect(dx - 1, dy - 19, 3, 22, wood);
+                                                       r.Quad({-dx, -dy - 18}, {dx, dy - 18},
+                                                              {dx, dy - 14}, {-dx, -dy - 14}, wood);
+                                                   });
+                                           });
+                            }
+                        }
+                    }
+                }
                 if (tile.prop == Prop::None)
                 {
                     continue;
@@ -140,6 +201,14 @@ void World::SyncScene(Renderer& renderer)
                     (tile.prop == Prop::House && state.repaired) || (tile.prop == Prop::Fire && state.helped);
                 const std::string prop = name + "/prop/" + std::to_string(ly * ChunkSize + lx);
                 const auto* home = houseIndex >= 0 ? &m_Houses[houseIndex] : nullptr;
+                const Point2 position = Project(home ? home->x : address.first + .5,
+                                                home ? home->y : address.second + .5, 0, renderer);
+                // Larger chunks must not submit every off-screen prop to the asset renderer.
+                if (position.x < -220 * m_Zoom || position.x > renderer.Width() + 220 * m_Zoom ||
+                    position.y < -100 * m_Zoom || position.y > renderer.Height() + 220 * m_Zoom)
+                {
+                    continue;
+                }
                 PlaceActor(
                     prop,
                     name,
@@ -147,6 +216,17 @@ void World::SyncScene(Renderer& renderer)
                     {home ? home->x - x : lx + .5, home ? home->y - y : ly + .5, 0, 1},
                     [this, tile, boosted, houseIndex](Renderer& r, const ActorTransform& world, float time)
                     {
+                        if (tile.prop == Prop::Wall)
+                        {
+                            const int town = BoundaryTown(static_cast<Coord>(std::floor(world.x)),
+                                                          static_cast<Coord>(std::floor(world.y)));
+                            if (town >= 0)
+                            {
+                                const bool alongX = std::abs(std::floor(world.y) - std::floor(m_Towns[town].y)) == 18;
+                                DrawBoundary(r, town, alongX, world);
+                            }
+                            return;
+                        }
                         if (houseIndex >= 0)
                         {
                             DrawSettlementHouse(r, m_Houses[houseIndex], world, boosted);

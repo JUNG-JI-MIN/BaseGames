@@ -103,6 +103,8 @@ def validate(message):
     text(world, "seed", limit=96)
     number(world, "simulation_seconds")
     number(world, "loaded_chunks", 0, SAFE_INTEGER, integer=True)
+    if "chunk_size" in world:
+        number(world, "chunk_size", 1, 1024, integer=True)
     require(world.get("monster_scope") == "loaded_near_player", "unsupported monster_scope")
 
     villages = entities(message, "villages", 128)
@@ -122,6 +124,12 @@ def validate(message):
             text(village, "character")
         if "average_morality" in village:
             number(village, "average_morality", -100, 100)
+        if "architecture_morality" in village:
+            number(village, "architecture_morality", -100, 100)
+        if "technology" in village:
+            number(village, "technology", 1, 3, integer=True)
+        if "boundary_radius" in village:
+            number(village, "boundary_radius", 1, 1024)
         for field in ("average_strength", "average_intelligence", "average_agility"):
             if field in village:
                 number(village, field)
@@ -236,6 +244,20 @@ def validate(message):
             leader = text(village, "leader_id", limit=96)
             require(not leader or (leader in people and people[leader]["home_village_id"] == village["id"]),
                     "unknown or mismatched village leader")
+
+    waterways = message.get("waterways", [])
+    bridges = message.get("bridges", [])
+    require(isinstance(waterways, list) and len(waterways) <= 2048, "invalid waterways")
+    require(isinstance(bridges, list) and len(bridges) <= 4096, "invalid bridges")
+    for water in waterways:
+        require(isinstance(water, dict), "waterway object required")
+        for field in ("x1", "y1", "x2", "y2"):
+            number(water, field, -1e12, 1e12)
+        number(water, "width", .1, 64)
+    for bridge in bridges:
+        require(isinstance(bridge, dict), "bridge object required")
+        for field in ("x", "y"):
+            number(bridge, field, -1e12, 1e12)
 
     roads = message.get("roads", [])
     paths = message.get("village_paths", [])

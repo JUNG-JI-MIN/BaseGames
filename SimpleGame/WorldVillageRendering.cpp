@@ -184,11 +184,13 @@ void World::SyncVillageScene(Renderer& renderer)
                 "world/village-life",
                 ActorLayer::Object,
                 {location.first, location.second, 0, 1},
-                [this, job](Renderer& r, const ActorTransform& at, float)
+                [this, job, town](Renderer& r, const ActorTransform& at, float)
                 {
                     const char* roles[] = {
                         "workplace.market", "workplace.hunter", "workplace.scholar", "workplace.guard"};
                     AssetDrawOptions options;
+                    const Color tint = TownTint(town);
+                    options.tint = {tint.r, tint.g, tint.b, tint.a};
                     options.footprint = {1.5f, 1.5f};
                     options.scale.y = .65f;
                     if (r.Assets().DrawRole(r, roles[job], Project(at.x, at.y, 0, r), m_Zoom, options))
@@ -231,7 +233,7 @@ void World::SyncVillageScene(Renderer& renderer)
                                 r.Quad({-12, -48}, {12, -48}, {10, -26}, {-10, -26}, {.40f, .51f, .60f, 1});
                                 r.Triangle({-10, -26}, {10, -26}, {0, -20}, {.40f, .51f, .60f, 1});
                             }
-                        });
+                        }, tint);
                 });
             const wchar_t* title = names[job];
             PlaceActor(name + "/label",

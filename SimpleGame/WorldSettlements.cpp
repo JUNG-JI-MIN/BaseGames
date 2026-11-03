@@ -30,6 +30,8 @@ void World::InitializeSettlements()
         town.food = 160;
         town.treasury = 900;
         town.goods = 15;
+        const float knowledge[] = {0, 10, 8, 24, 2, 4, 12};
+        town.knowledge = knowledge[i];
         town.specialty = specialty[i];
         town.idealMorality = town.averageMorality = morality[i];
         town.fieldSite = static_cast<int>(m_Sites.size());
@@ -234,6 +236,26 @@ void World::UpdateTownPolitics(float seconds)
             }
         }
         const int nextLeader = leader ? leader->id : 0;
+        const int oldPalette = town.architectureMorality > 25 ? 1 : (town.architectureMorality < -25 ? -1 : 0);
+        town.architectureMorality = leader ? town.averageMorality * .4f + leader->morality * .6f
+                                           : town.averageMorality;
+        const int palette = town.architectureMorality > 25 ? 1 : (town.architectureMorality < -25 ? -1 : 0);
+        if (palette != oldPalette)
+        {
+            PerformanceLog::Get().Event("society/architecture",
+                "town=" + std::to_string(townIndex) + " leader=" + std::to_string(nextLeader) +
+                " morality=" + std::to_string(town.architectureMorality) + " palette=" + std::to_string(palette));
+        }
+        const float technology = town.averageIntelligence + town.knowledge * .15f + town.maintenance * .02f;
+        // Construction upgrades persist; knowledge decay does not repeatedly rebuild the boundary.
+        const int nextTechnology = technology >= 15 ? 3 : (technology >= 8 ? 2 : 1);
+        if (nextTechnology > town.technology)
+        {
+            town.technology = nextTechnology;
+            PerformanceLog::Get().Event("society/technology",
+                "town=" + std::to_string(townIndex) + " tier=" + std::to_string(town.technology) +
+                " score=" + std::to_string(technology));
+        }
         if (town.leader != nextLeader)
         {
             town.leader = nextLeader;

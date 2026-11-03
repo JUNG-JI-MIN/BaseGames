@@ -143,6 +143,8 @@ struct Settlement
     int specialty = 0, leader = 0, residents = 0;
     float idealMorality = 0, averageMorality = 0;
     float averageStrength = 0, averageIntelligence = 0, averageAgility = 0;
+    float architectureMorality = 0;
+    int technology = 1;
     int fieldSite = -1, huntSite = -1, ruinSite = -1;
 
     int Price() const

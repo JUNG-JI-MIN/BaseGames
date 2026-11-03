@@ -243,6 +243,8 @@ void World::InitializeSociety()
         EnsureFarm(npc);
     }
     UpdateTownPolitics(0);
+    PerformanceLog::Get().Event("world/geography",
+        "chunk_size=20 terrain_period=8 towns=7 town_spacing=96 rivers=2 river_width=9 boundary_radius=18 gate_width=5");
     m_Notice = L"일곱 마을, 주민 350명. E 교류 · V 생활 · 시장 우편함 B 편지 · N 관찰 · Tab 선택.";
     m_NoticeSeconds = 14;
     SocietyEvent("start",

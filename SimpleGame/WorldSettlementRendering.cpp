@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "World.h"
+#include <algorithm>
 #include <cmath>
 
 void World::DrawSettlementHouse(Renderer& r,
@@ -8,6 +9,8 @@ void World::DrawSettlementHouse(Renderer& r,
                                 bool repaired) const
 {
     AssetDrawOptions options;
+    const Color tint = TownTint(house.town);
+    options.tint = {tint.r, tint.g, tint.b, tint.a};
     options.yaw = (house.facing + 1) * 1.570796327f;
     options.footprint = {house.width - .04f, house.depth - .04f};
     if (r.Assets().DrawRole(r,
@@ -140,5 +143,59 @@ void World::DrawSettlementHouse(Renderer& r,
                        p(x - .08f, y, ridge + 10),
                        {.35f, .34f, .31f, 1});
             }
-        });
+        }, tint);
+}
+
+void World::DrawBoundary(Renderer& r, int town, bool alongX, const ActorTransform& at) const
+{
+    const int tier = TownTechnology(town);
+    r.DrawCachedMesh("village/boundary/v1/" + std::to_string(tier) + "/" + std::to_string(alongX),
+                     Project(at.x, at.y, at.height, r), m_Zoom * at.scale,
+                     [&]()
+                     {
+                         auto p = [alongX](float x, float y, float z) -> Point2
+                         {
+                             if (!alongX)
+                             {
+                                 std::swap(x, y);
+                             }
+                             return {(x - y) * 32, (x + y) * 16 - z};
+                         };
+                         auto block = [&](float left, float right, float low, float high, Color c)
+                         {
+                             const float d = tier == 1 ? .13f : .26f;
+                             r.Quad(p(left, -d, low), p(right, -d, low), p(right, -d, high), p(left, -d, high), c);
+                             r.Quad(p(left, d, low), p(right, d, low), p(right, d, high), p(left, d, high), c);
+                             r.Quad(p(right, -d, low), p(right, d, low), p(right, d, high), p(right, -d, high),
+                                    {c.r * .7f, c.g * .7f, c.b * .7f, 1});
+                             r.Quad(p(left, -d, high), p(right, -d, high), p(right, d, high), p(left, d, high),
+                                    {c.r * 1.2f, c.g * 1.2f, c.b * 1.2f, 1});
+                         };
+                         if (tier == 1)
+                         {
+                             for (int post = 0; post < 4; ++post)
+                             {
+                                 const float x = -.5f + post * .25f;
+                                 block(x, x + .22f, 0, 35, {.37f, .25f, .16f, 1});
+                                 r.Triangle(p(x, .13f, 35), p(x + .22f, .13f, 35),
+                                            p(x + .11f, .13f, 43), {.46f, .32f, .20f, 1});
+                             }
+                         }
+                         else
+                         {
+                             const float height = tier == 3 ? 65.f : 34.f;
+                             for (int row = 0; row < (tier == 3 ? 5 : 3); ++row)
+                             {
+                                 const float low = height * row / (tier == 3 ? 5 : 3);
+                                 const float high = height * (row + 1) / (tier == 3 ? 5 : 3) - 1;
+                                 block(-.5f, -.01f, low, high, {.40f, .42f, .40f, 1});
+                                 block(.01f, .5f, low, high, {.45f, .46f, .42f, 1});
+                             }
+                             if (tier == 3)
+                             {
+                                 block(-.5f, -.22f, height, height + 10, {.46f, .48f, .44f, 1});
+                                 block(.22f, .5f, height, height + 10, {.46f, .48f, .44f, 1});
+                             }
+                         }
+                     }, TownTint(town));
 }

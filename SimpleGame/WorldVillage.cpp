@@ -145,50 +145,40 @@ void World::EnsureFarm(SocietyNpc& npc)
         }
     }
     const auto& town = m_Towns[npc.home];
-    // A 3x3 plot and its one-tile approach fit inside a single existing 8x8 chunk.
+    // Keep farm spacing in world tiles, independently of streaming chunk dimensions.
     const int columns[] = {-2, -1, 1, 2};
-    const Coord cx = ChunkAt(town.x) + columns[slot % 4];
-    const Coord cy = ChunkAt(town.y) + 3 + slot / 4;
+    const Coord cx = static_cast<Coord>(std::floor(town.x / 8)) + columns[slot % 4];
+    const Coord cy = static_cast<Coord>(std::floor(town.y / 8)) + 3 + slot / 4;
     FarmPlot plot;
     plot.owner = npc.id;
     plot.town = npc.home;
     plot.name = npc.name + L"의 밭";
-    plot.x = cx * ChunkSize + 3.5;
-    plot.y = cy * ChunkSize + 3.5;
+    plot.x = cx * 8 + 3.5;
+    plot.y = cy * 8 + 3.5;
     npc.farm = static_cast<int>(m_Farms.size());
     m_Farms.push_back(plot);
-    m_FarmChunks[Key(cx, cy)] = npc.farm;
-    // Only this footprint changes. Other loaded chunks and their mesh cache stay valid.
-    m_Chunks.erase(Key(cx, cy));
+    for (Coord y = ChunkAt(plot.y - 2); y <= ChunkAt(plot.y + 2); ++y)
+    {
+        for (Coord x = ChunkAt(plot.x - 2); x <= ChunkAt(plot.x + 2); ++x)
+        {
+            m_FarmChunks.emplace(Key(x, y), npc.farm);
+            m_Chunks.erase(Key(x, y));
+        }
+    }
     SocietyEvent("farm_plan", npc.id, 0, plot.name + L"의 터를 정했다.", plot.x, plot.y);
 }
 
 std::string World::FarmTerrainKey(const Key& chunk) const
 {
-    std::uint64_t clear = 0, soil = 0;
-    const auto found = m_FarmChunks.find(chunk);
-    if (found != m_FarmChunks.end())
+    // A 64-bit tile mask cannot represent 400 tiles. Encode plot coordinates instead.
+    std::string key = "farms";
+    const auto fields = m_FarmChunks.equal_range(chunk);
+    for (auto field = fields.first; field != fields.second; ++field)
     {
-        const auto& plot = m_Farms[found->second];
-        for (int y = 0; y < ChunkSize; ++y)
-        {
-            for (int x = 0; x < ChunkSize; ++x)
-            {
-                const double dx = std::abs(chunk.first * ChunkSize + x + .5 - plot.x);
-                const double dy = std::abs(chunk.second * ChunkSize + y + .5 - plot.y);
-                const std::uint64_t bit = std::uint64_t{1} << (y * ChunkSize + x);
-                if (dx <= 2 && dy <= 2)
-                {
-                    clear |= bit;
-                }
-                if (dx <= 1 && dy <= 1)
-                {
-                    soil |= bit;
-                }
-            }
-        }
+        const auto& plot = m_Farms[field->second];
+        key += "/" + std::to_string(plot.x) + "," + std::to_string(plot.y);
     }
-    return std::to_string(clear) + "-" + std::to_string(soil);
+    return key;
 }
 
 void World::UpdateVillageLife(float seconds)
