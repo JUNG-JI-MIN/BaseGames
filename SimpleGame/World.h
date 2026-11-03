@@ -22,6 +22,7 @@ public:
     void ChangeZoom(float factor);
     void ResetView();
     void TogglePK();
+    void ToggleHunting();
     void AttackNpc();
     void CycleNpc();
     void ToggleSociety();
@@ -227,6 +228,35 @@ private:
     float m_NoticeSeconds = 8;
     float m_ActionCooldown = 0;
 
+    // Keep these IDs aligned with the append-only species_index in mob_catalog.json.
+    enum class AnimalSpecies
+    {
+        Wolf = 0,
+        Bear = 1,
+        Boar = 2,
+        Fox = 3,
+        Deer = 4,
+        Rabbit = 5,
+        Goat = 6
+    };
+
+    enum class AnimalBehavior
+    {
+        Idle,
+        Wander,
+        Chase,
+        Flee
+    };
+
+    struct AnimalDefinition
+    {
+        const char* id;
+        const char* role;
+        const wchar_t* name;
+        float health, walkSpeed, runSpeed, radius, damage, awareness;
+        bool dangerous;
+    };
+
     struct Enemy
     {
         unsigned int id;
@@ -235,7 +265,20 @@ private:
         float speed;
         float attackTimer = 2;
         bool boss = false;
+        AnimalSpecies species = AnimalSpecies::Wolf;
+        AnimalBehavior behavior = AnimalBehavior::Idle;
+        double homeX = 0, homeY = 0, destinationX = 0, destinationY = 0;
+        double animationSeconds = 0;
+        float thinkIn = 0, provoked = 0, facing = 0;
+        bool moving = false, running = false;
+        unsigned int decisions = 0;
     };
+
+    static const AnimalDefinition& Animal(AnimalSpecies species);
+    static const char* AnimalBehaviorId(AnimalBehavior behavior);
+    bool AnimalHostile(const Enemy& enemy) const;
+    void UpdateAnimal(Enemy& enemy, float seconds);
+    void MoveAnimal(Enemy& enemy, double targetX, double targetY, float speed, float seconds);
 
     struct Projectile
     {
@@ -283,6 +326,8 @@ private:
     void DrawCombatUI(Renderer& r) const;
     std::uint64_t m_WorldSeed = 0;
     std::uint64_t m_SpawnSequence = 0;
+    std::uint64_t m_AnimalSpawnSequence = 0;
+    bool m_Hunting = false;
     unsigned int m_NextEnemyId = 1;
     std::vector<Enemy> m_Enemies;
     std::vector<Projectile> m_Projectiles;

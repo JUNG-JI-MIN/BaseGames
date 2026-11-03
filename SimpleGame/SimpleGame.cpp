@@ -246,6 +246,10 @@ void KeyDown(unsigned char key, int, int)
         {
             world.TogglePK();
         }
+        if (key == 't')
+        {
+            world.ToggleHunting();
+        }
         if (key == 'f')
         {
             world.AttackNpc();

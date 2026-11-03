@@ -193,6 +193,7 @@
     <ClCompile Include="World.cpp" />
     <ClCompile Include="WorldInteraction.cpp" />
     <ClCompile Include="WorldCombat.cpp" />
+    <ClCompile Include="WorldAnimals.cpp" />
     <ClCompile Include="WorldCombatRendering.cpp" />
     <ClCompile Include="Actor.cpp" />
     <ClCompile Include="Scene_graph.cpp" />

@@ -255,7 +255,7 @@ void World::SyncScene(Renderer& renderer)
                        display.y = world.y;
                        DrawEnemy(r, display, world.scale, world.height);
                    });
-        shadow(name, 9);
+        shadow(name, enemy.boss ? 18.f : Animal(enemy.species).radius * 32);
     }
     for (const Drop& drop : m_Drops)
     {

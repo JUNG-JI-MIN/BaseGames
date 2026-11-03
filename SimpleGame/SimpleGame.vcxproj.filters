@@ -103,6 +103,9 @@
     <ClCompile Include="WorldCombat.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="WorldAnimals.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
     <ClCompile Include="WorldCombatRendering.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>

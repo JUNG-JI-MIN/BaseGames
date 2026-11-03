@@ -95,6 +95,11 @@ monsters의 각 요소:
 - x, y, health, max_health: 숫자. max_health는 양수.
 - alive, boss: boolean.
 
+2026-10-26 선택 필드: species_index(0 이상 정수), species_id/name/model_id(문자열),
+behavior(idle/wander/chase/flee), hostile(boolean). 동물 종과 현재 행동을 표현한다.
+필드가 없는 기존 몬스터·보스 메시지도 수용한다. monsters는 비적대 야생동물도 포함하는 기존 목록이며
+모니터의 몬스터 합계에는 이 동물들도 포함된다. 지도에서 비적대 동물은 녹색, 위협은 붉은색으로 표시한다.
+
 resources의 각 요소:
 
 - id, name: 문자열.

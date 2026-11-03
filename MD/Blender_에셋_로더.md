@@ -1,5 +1,8 @@
 # Blender 에셋과 스켈레탈 애니메이션 로더
 
+2026-10-26 동물 연결: [야생동물 7종 월드 적용](야생동물_7종_월드_적용.md)의
+종별 역할·생성·사냥 모드·모니터 필드를 추가했다. 동물 카탈로그의 species/glb 형식도 지원한다.
+
 2026-10-25. 현재 월드의 Actor / Scene_graph / 등각 투영 Renderer를 사용하는 런타임 로더다.
 `assets/embers_lowpoly_v1/README.md`, 메시·파트·재질·외형 JSON과 기존 월드 MD를 기준으로 작성했다.
 작업 중 추가된 `embers_rigged_v2`의 실제 NPC 카탈로그와 참조 애니메이션 GLB도 연결했다.

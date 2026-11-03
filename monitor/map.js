@@ -204,7 +204,16 @@
                 dot(site.x, site.y, 2.5, ["#9aba6e", "#bd8e70", "#a19bc6"][site.kind]);
         }
         if (get("map-monsters").checked)
-            for (const mob of snapshot.monsters) if (mob.alive) dot(mob.x, mob.y, mob.boss ? 5 : 3, "#ec8c7a");
+        {
+            for (const mob of snapshot.monsters)
+            {
+                if (!mob.alive) continue;
+                const p = dot(mob.x, mob.y, mob.boss ? 5 : 3,
+                    mob.hostile === false ? "#a7bc82" : "#ec8c7a",
+                    picked?.kind === "monster" && picked.id === mob.id);
+                if (p) hits.push({ kind: "monster", id: mob.id, x: p.x, y: p.y, rx: 7, ry: 7, priority: 1 });
+            }
+        }
         if (get("map-npcs").checked)
         {
             for (const npc of snapshot.npcs)
@@ -250,6 +259,17 @@
                 (house.shared_walls ? " · 이웃집과 벽을 맞댐" : "") +
                 " · 좌표 " + format(house.x) + ", " + format(house.y);
         }
+        else if (picked.kind === "monster")
+        {
+            const mob = data.monsters.find((entry) => entry.id === picked.id);
+            const behavior = { idle: "대기", wander: "배회", chase: "추격", flee: "도주" };
+            get("map-inspect").textContent = mob
+                ? (mob.name || (mob.boss ? "보스" : "몬스터")) + " #" + mob.id +
+                    (mob.behavior ? " · " + (behavior[mob.behavior] || mob.behavior) : "") +
+                    " · 체력 " + format(mob.health) + "/" + format(mob.max_health) +
+                    " · 좌표 " + format(mob.x) + ", " + format(mob.y)
+                : "선택한 동물이 최신 상태에 없습니다.";
+        }
         else
         {
             get("map-inspect").textContent = npc
@@ -266,8 +286,8 @@
         if (!found || !world) return;
         picked = { kind: found.kind, id: found.id };
         const npc = found.kind === "npc" ? world.snapshot.npcs.find((entry) => entry.id === found.id)
-            : world.snapshot.npcs.find((entry) => entry.id ===
-                (world.snapshot.houses || []).find((house) => house.id === found.id)?.owner_id);
+            : found.kind === "house" ? world.snapshot.npcs.find((entry) => entry.id ===
+                (world.snapshot.houses || []).find((house) => house.id === found.id)?.owner_id) : null;
         if (npc)
         {
             selectedNpc = { world: world.world_id, session: world.snapshot.session_id, id: npc.id };

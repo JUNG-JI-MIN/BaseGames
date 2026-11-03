@@ -7,6 +7,10 @@
       "file": "embers_rigged_v2/metadata/npc_mesh_catalog.json",
       "animation_file": "npc/NPC_Reference_Animated.glb",
       "clip_prefix": "NPC__"
+    },
+    {
+      "pack_id": "embers_animals_v2",
+      "file": "embers_rigged_v2/metadata/mob_catalog.json"
     }
   ],
   "roles": {
@@ -33,6 +37,13 @@
     "workplace.hunter": ["embers_lowpoly_v1/ENV_Building_Workshop_01"],
     "workplace.scholar": ["embers_lowpoly_v1/ENV_Building_Archive_01"],
     "workplace.guard": ["embers_lowpoly_v1/ENV_Landmark_Watchtower_01"],
+    "animal.Wolf": ["embers_animals_v2/MOB_Wolf_01"],
+    "animal.Bear": ["embers_animals_v2/MOB_Bear_01"],
+    "animal.Boar": ["embers_animals_v2/MOB_Boar_01"],
+    "animal.Fox": ["embers_animals_v2/MOB_Fox_01"],
+    "animal.Deer": ["embers_animals_v2/MOB_Deer_01"],
+    "animal.Rabbit": ["embers_animals_v2/MOB_Rabbit_01"],
+    "animal.Goat": ["embers_animals_v2/MOB_Goat_01"],
     "enemy.normal": [],
     "enemy.boss": []
   }

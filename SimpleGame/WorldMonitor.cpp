@@ -157,7 +157,18 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
         out << (i ? "," : "") << "{\"id\":" << Quote(std::to_string(enemy.id)) << ",\"x\":" << Number(enemy.x)
             << ",\"y\":" << Number(enemy.y) << ",\"health\":" << Number(enemy.health)
             << ",\"max_health\":" << Number(enemy.maximumHealth) << ",\"alive\":" << (enemy.health > 0)
-            << ",\"boss\":" << enemy.boss << "}";
+            << ",\"boss\":" << enemy.boss;
+        if (!enemy.boss)
+        {
+            const auto& species = Animal(enemy.species);
+            out << ",\"species_index\":" << static_cast<int>(enemy.species)
+                << ",\"species_id\":" << Quote(species.id)
+                << ",\"name\":" << Quote(std::wstring(species.name))
+                << ",\"model_id\":" << Quote(std::string("embers_animals_v2/MOB_") + species.id + "_01")
+                << ",\"behavior\":" << Quote(AnimalBehaviorId(enemy.behavior))
+                << ",\"hostile\":" << AnimalHostile(enemy);
+        }
+        out << "}";
     }
     out << "],\"resources\":[";
     for (size_t i = 0; i < m_Sites.size(); ++i)

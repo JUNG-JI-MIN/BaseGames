@@ -119,6 +119,16 @@ bool AssetLibrary::Draw(Renderer& renderer,
                      fitted);
 }
 
+std::shared_ptr<const GltfAsset> AssetLibrary::FindRole(const std::string& role, unsigned int variant)
+{
+    const auto found = m_Bindings.find(role);
+    if (found == m_Bindings.end() || found->second.empty())
+    {
+        return {};
+    }
+    return Find(found->second[variant % found->second.size()]);
+}
+
 bool AssetLibrary::DrawRole(Renderer& renderer,
                             const std::string& role,
                             Point2 origin,

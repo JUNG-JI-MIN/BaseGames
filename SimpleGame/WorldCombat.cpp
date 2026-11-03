@@ -57,6 +57,8 @@ void World::RestartLevel()
     m_PathDistances.clear();
     m_ObjectStates.clear();
     m_SpawnSequence = 0;
+    m_AnimalSpawnSequence = 0;
+    m_Hunting = false;
     m_NextEnemyId = 1;
     m_SpawnTimer = 2;
     m_ShotTimer = m_PathTimer = m_Invulnerability = m_ActionCooldown = 0;
@@ -131,7 +133,35 @@ void World::RebuildPaths()
 
 void World::SpawnEnemy()
 {
-    if (m_Enemies.size() >= 10 || TownAt(m_PlayerX, m_PlayerY) >= 0)
+    const auto population = std::count_if(m_Enemies.begin(),
+                                          m_Enemies.end(),
+                                          [](const Enemy& enemy)
+                                          {
+                                              return !enemy.boss;
+                                          });
+    if (population >= 14 || TownAt(m_PlayerX, m_PlayerY) >= 0)
+    {
+        return;
+    }
+
+    AnimalSpecies species = AnimalSpecies::Wolf;
+    bool available = false;
+    for (unsigned int choice = 0; choice < 7; ++choice)
+    {
+        species = static_cast<AnimalSpecies>((m_AnimalSpawnSequence + choice) % 7);
+        const auto count = std::count_if(m_Enemies.begin(),
+                                         m_Enemies.end(),
+                                         [&](const Enemy& enemy)
+                                         {
+                                             return !enemy.boss && enemy.species == species;
+                                         });
+        if (count < 2)
+        {
+            available = true;
+            break;
+        }
+    }
+    if (!available)
     {
         return;
     }
@@ -164,14 +194,24 @@ void World::SpawnEnemy()
             continue;
         }
 
-        const float health = m_Kills < 4 ? 18.f : 26.f;
+        const auto& definition = Animal(species);
+        const float health = definition.health * (m_Kills < 4 ? 1.f : 1.15f);
         Enemy enemy;
         enemy.id = m_NextEnemyId++;
         enemy.x = x;
         enemy.y = y;
         enemy.health = enemy.maximumHealth = health;
-        enemy.speed = .85f + static_cast<float>(random % 25) / 100.f;
+        enemy.species = species;
+        enemy.speed = 0;
+        enemy.homeX = enemy.destinationX = x;
+        enemy.homeY = enemy.destinationY = y;
+        enemy.thinkIn = static_cast<float>((random >> 24) % 200) / 100;
         m_Enemies.push_back(enemy);
+        m_AnimalSpawnSequence = static_cast<unsigned int>(species) + 1;
+        PerformanceLog::Get().Event("animal_spawn",
+                                    "id=" + std::to_string(enemy.id) + " species=" + definition.id +
+                                        " health=" + std::to_string(health) + " x=" + std::to_string(x) +
+                                        " y=" + std::to_string(y));
         return;
     }
 }
@@ -277,50 +317,14 @@ void World::UpdateCombat(float seconds)
                 }
             }
         }
-        else if (distance > .45)
+        else
         {
-            double targetX = m_PlayerX, targetY = m_PlayerY;
-            if (!ClearShot(enemy.x, enemy.y, targetX, targetY))
-            {
-                const Key current(static_cast<Coord>(std::floor(enemy.x)),
-                                  static_cast<Coord>(std::floor(enemy.y)));
-                Key best = current;
-                int bestCost = 100000;
-                const int offsets[5][2] = {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-                for (const auto& offset : offsets)
-                {
-                    const Key next(current.first + offset[0], current.second + offset[1]);
-                    const auto cost = m_PathDistances.find(next);
-                    if (cost != m_PathDistances.end() && cost->second < bestCost &&
-                        ClearShot(enemy.x, enemy.y, next.first + .5, next.second + .5))
-                    {
-                        best = next;
-                        bestCost = cost->second;
-                    }
-                }
-                targetX = best.first + .5;
-                targetY = best.second + .5;
-            }
-
-            const double dx = targetX - enemy.x, dy = targetY - enemy.y;
-            const double length = std::hypot(dx, dy);
-            if (length > .01)
-            {
-                const double step = (std::min)(static_cast<double>(enemy.speed * seconds), length);
-                if (CanStand(enemy.x + dx / length * step, enemy.y))
-                {
-                    enemy.x += dx / length * step;
-                }
-                if (CanStand(enemy.x, enemy.y + dy / length * step))
-                {
-                    enemy.y += dy / length * step;
-                }
-            }
+            UpdateAnimal(enemy, seconds);
         }
 
-        if (std::hypot(m_PlayerX - enemy.x, m_PlayerY - enemy.y) < (enemy.boss ? .9 : .55))
+        if (enemy.boss && std::hypot(m_PlayerX - enemy.x, m_PlayerY - enemy.y) < .9)
         {
-            HurtPlayer(enemy.boss ? 20.f : 9.f);
+            HurtPlayer(20);
         }
     }
 
@@ -353,7 +357,8 @@ void World::UpdateCombat(float seconds)
     for (const Enemy& enemy : m_Enemies)
     {
         const double distance = std::hypot(enemy.x - m_PlayerX, enemy.y - m_PlayerY);
-        if (enemy.health > 0 && distance <= nearest && ClearShot(m_PlayerX, m_PlayerY, enemy.x, enemy.y))
+        if (enemy.health > 0 && (m_Hunting || AnimalHostile(enemy)) && distance <= nearest &&
+            ClearShot(m_PlayerX, m_PlayerY, enemy.x, enemy.y))
         {
             nearest = distance;
             target = &enemy;
@@ -386,10 +391,11 @@ void World::UpdateCombat(float seconds)
 
             for (Enemy& enemy : m_Enemies)
             {
-                if (enemy.health > 0 &&
-                    std::hypot(enemy.x - shot.x, enemy.y - shot.y) < (enemy.boss ? .85 : .32))
+                if (enemy.health > 0 && std::hypot(enemy.x - shot.x, enemy.y - shot.y) <
+                                            (enemy.boss ? .85 : Animal(enemy.species).radius))
                 {
                     enemy.health -= shot.damage;
+                    enemy.provoked = 8;
                     shot.remaining = 0;
                     break;
                 }
@@ -422,6 +428,8 @@ void World::UpdateCombat(float seconds)
         }
         else
         {
+            PerformanceLog::Get().Event(
+                "animal_hunted", "id=" + std::to_string(enemy.id) + " species=" + Animal(enemy.species).id);
             ++m_Kills;
             ++m_Player.hunts;
             m_Player.growth[0].Add(.3f);

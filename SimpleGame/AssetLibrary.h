@@ -34,6 +34,7 @@ class AssetLibrary
 public:
     AssetLibrary();
     std::shared_ptr<const GltfAsset> Find(const std::string& meshName);
+    std::shared_ptr<const GltfAsset> FindRole(const std::string& role, unsigned int variant = 0);
     AssetAppearance
     Appearance(const std::wstring& name, int originalTown, int profession, unsigned int seed) const;
     bool Draw(Renderer& renderer,

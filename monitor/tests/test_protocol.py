@@ -37,6 +37,27 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(self.ingest(), 409)
         self.assertFalse(self.store.snapshot()["worlds"][0]["active"])
 
+    def test_animal_fields_are_optional_and_preserved(self):
+        server.validate(copy.deepcopy(self.message))
+        animal = self.message["monsters"][0]
+        animal.update(species_index=5, species_id="Rabbit", name="토끼",
+                      model_id="embers_animals_v2/MOB_Rabbit_01", behavior="flee", hostile=False)
+        self.assertEqual(self.ingest(), 202)
+        snapshot = self.store.snapshot()["worlds"][0]["snapshot"]
+        self.assertEqual(snapshot["monsters"][0]["name"], "토끼")
+        self.assertFalse(snapshot["monsters"][0]["hostile"])
+        self.assertEqual(self.store.snapshot()["worlds"][0]["summary"]["monsters"], 2)
+
+    def test_animal_fields_reject_invalid_types_and_states(self):
+        for key, value in (("species_index", -1), ("species_index", True),
+                           ("species_index", 1.5), ("name", 123), ("model_id", []),
+                           ("hostile", "false"), ("behavior", "teleport")):
+            with self.subTest(field=key, value=value):
+                message = copy.deepcopy(self.message)
+                message["monsters"][0][key] = value
+                with self.assertRaises(ValueError):
+                    server.validate(message)
+
     def add_farm(self):
         npc = self.message["npcs"][0]
         npc["farm_id"] = "field-a"

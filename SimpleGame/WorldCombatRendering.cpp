@@ -74,17 +74,20 @@ void World::DrawDrop(Renderer& r, const Drop& drop, const ActorTransform& transf
 void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float height) const
 {
     const Point2 p = Project(enemy.x, enemy.y, height, r);
-    if (p.x < -100 || p.x > r.Width() + 100 || p.y < -100 || p.y > r.Height() + 100)
+    const float s = m_Zoom * actorScale * (enemy.boss ? 2.2f : 1.f);
+    const float margin = 160 * s;
+    if (p.x < -margin || p.x > r.Width() + margin || p.y < -margin || p.y > r.Height() + margin)
     {
         return;
     }
 
-    const float s = m_Zoom * actorScale * (enemy.boss ? 2.2f : 1.f);
     const bool enraged = enemy.boss && enemy.health < enemy.maximumHealth * .5f;
     AssetDrawOptions options;
-    options.seconds = m_SocietyTime;
-    options.clip = "Walk";
-    if (!r.Assets().DrawRole(r, enemy.boss ? "enemy.boss" : "enemy.normal", p, s, options))
+    options.seconds = enemy.boss ? m_SocietyTime : enemy.animationSeconds;
+    options.clip = enemy.moving ? (enemy.running ? "Run" : "Walk") : "Idle";
+    options.yaw = enemy.facing;
+    const char* role = enemy.boss ? "enemy.boss" : Animal(enemy.species).role;
+    if (!r.Assets().DrawRole(r, role, p, s, options))
     {
         r.DrawCachedMesh("enemy/" + std::to_string(enemy.boss) + "/" + std::to_string(enraged),
                          p,
@@ -119,9 +122,27 @@ void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float h
                          });
     }
 
-    r.Rect(p.x - 14 * s, p.y - 48 * s, 28 * s, 3 * s, {.08f, .09f, .09f, 1});
+    float top = 48;
+    if (!enemy.boss)
+    {
+        const auto asset = r.Assets().FindRole(role);
+        if (asset)
+        {
+            top = asset->Size().y * 32 + 12;
+        }
+        const std::wstring caption =
+            Animal(enemy.species).name + std::wstring(enemy.behavior == AnimalBehavior::Flee ? L" · 도주"
+                                                      : AnimalHostile(enemy)                 ? L" · 위협"
+                                                                                             : L"");
+        r.Text(p.x - 20 * s,
+               p.y - (top + 18) * s,
+               caption,
+               AnimalHostile(enemy) ? Color{.94f, .57f, .40f, 1} : Color{.78f, .84f, .68f, 1},
+               12 * s);
+    }
+    r.Rect(p.x - 14 * s, p.y - top * s, 28 * s, 3 * s, {.08f, .09f, .09f, 1});
     r.Rect(p.x - 14 * s,
-           p.y - 48 * s,
+           p.y - top * s,
            28 * s * (std::max)(0.f, enemy.health) / enemy.maximumHealth,
            3 * s,
            {.78f, .27f, .22f, 1});

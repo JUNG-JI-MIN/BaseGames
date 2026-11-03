@@ -223,10 +223,12 @@ void AssetLibrary::LoadPack(const std::filesystem::path& catalog,
         throw std::runtime_error("Duplicate pack ID or incompatible units/axes");
     }
     std::map<std::string, Entry> entries;
-    for (const auto& mesh : meshes.at("meshes"))
+    const bool speciesCatalog = !meshes.contains("meshes") && meshes.contains("species");
+    const auto& catalogEntries = meshes.at(speciesCatalog ? "species" : "meshes");
+    for (const auto& mesh : catalogEntries)
     {
         const std::string name = mesh.at("mesh_name").get<std::string>();
-        const auto file = PackFile(root, mesh.at("file").get<std::string>());
+        const auto file = PackFile(root, mesh.at(speciesCatalog ? "glb" : "file").get<std::string>());
         if (name.empty() || name.find_first_of("/\\") != std::string::npos || file.extension() != ".glb" ||
             !entries.emplace(id + "/" + name, Entry{file, id, {}, false}).second)
         {

@@ -312,7 +312,12 @@ void World::DrawSocietyUI(Renderer& r) const
          m_PK ? L"PK 켜짐 · F 주민 공격" : L"PK 꺼짐 · K 전환",
          m_PK ? Color{.96f, .44f, .34f, 1} : paper,
          15);
-    text(832, 112, L"야외 자동 사격 · 시장 B 편지\nN 관찰판 · J 삶의 기록", muted, 14, 240);
+    text(832,
+         112,
+         std::wstring(m_Hunting ? L"T 사냥 켜짐" : L"T 사냥 꺼짐") + L" · B 편지\nN 관찰판 · J 삶의 기록",
+         muted,
+         14,
+         240);
 
     const SocietyNpc* selected = Npc(m_SelectedNpc);
     if (selected && std::hypot(selected->x - m_PlayerX, selected->y - m_PlayerY) < 10)

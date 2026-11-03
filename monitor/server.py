@@ -275,6 +275,16 @@ def validate(message):
         boolean(monster, "boss")
         number(monster, "health", -1e9, 1e9)
         number(monster, "max_health", 0.001, 1e9)
+        if "species_index" in monster:
+            number(monster, "species_index", 0, 65535, integer=True)
+        for key in ("species_id", "name", "model_id"):
+            if key in monster:
+                text(monster, key, 256)
+        if "behavior" in monster:
+            require(text(monster, "behavior", 32) in ("idle", "wander", "chase", "flee"),
+                    "unknown animal behavior")
+        if "hostile" in monster:
+            boolean(monster, "hostile")
 
     for site in entities(message, "resources", 512):
         text(site, "name")
