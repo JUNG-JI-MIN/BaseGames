@@ -214,6 +214,7 @@
     <ClCompile Include="WorldSocietyRendering.cpp" />
     <ClCompile Include="WorldVillage.cpp" />
     <ClCompile Include="WorldSettlements.cpp" />
+    <ClCompile Include="WorldRegionalLife.cpp" />
     <ClCompile Include="WorldNavigation.cpp" />
     <ClCompile Include="WorldVillageLayout.cpp" />
     <ClCompile Include="WorldSettlementRendering.cpp" />

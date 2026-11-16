@@ -33,7 +33,7 @@ World::Target World::FindTarget() const
     {
         for (Coord x = px - 2; x <= px + 2; ++x)
         {
-            const Prop prop = Generate(x, y).prop;
+            const Prop prop = Generate(x, y, false).prop;
             if (prop == Prop::None || prop == Prop::Wall)
             {
                 continue;

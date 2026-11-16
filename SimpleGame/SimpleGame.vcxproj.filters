@@ -136,6 +136,9 @@
     <ClCompile Include="WorldSettlements.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>
+    <ClCompile Include="WorldRegionalLife.cpp">
+      <Filter>소스 파일</Filter>
+    </ClCompile>
     <ClCompile Include="WorldNavigation.cpp">
       <Filter>소스 파일</Filter>
     </ClCompile>

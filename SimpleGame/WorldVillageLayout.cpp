@@ -31,17 +31,23 @@ void World::GenerateVillageLayout(int townIndex)
     auto connect = [&](Key from, const Key& to, int halfWidth)
     {
         lane(from, halfWidth);
-        while (from != to)
+        const Key origin = from;
+        const Coord steps = (std::max)(std::abs(to.first - from.first), std::abs(to.second - from.second));
+        for (Coord step = 1; step <= steps; ++step)
         {
-            if (from.first != to.first)
+            const double t = static_cast<double>(step) / steps;
+            const Key next(origin.first + static_cast<Coord>(std::round((to.first - origin.first) * t)),
+                           origin.second + static_cast<Coord>(std::round((to.second - origin.second) * t)));
+            if (from.first != next.first)
             {
-                from.first += from.first < to.first ? 1 : -1;
+                from.first = next.first;
+                lane(from, halfWidth);
             }
-            else
+            if (from.second != next.second)
             {
-                from.second += from.second < to.second ? 1 : -1;
+                from.second = next.second;
+                lane(from, halfWidth);
             }
-            lane(from, halfWidth);
         }
     };
     lane(centre, 3);
@@ -62,12 +68,13 @@ void World::GenerateVillageLayout(int townIndex)
         }
     }
     // Small courts and dead-end lanes grow from the nearest street, rather than filling a grid.
-    const int courts[][2] = {{-10, -10}, {-3, -10}, {8, -10}, {11, -3}, {10, 9}, {3, 11}, {-9, 10}, {-11, 3}};
     for (int i = 0; i < 8; ++i)
     {
         const auto random = Hash(tx + i * 17, ty + 771);
-        const Key court(tx + courts[i][0] + static_cast<int>(random % 3) - 1,
-                        ty + courts[i][1] + static_cast<int>((random >> 8) % 3) - 1);
+        const double angle = i * .785398163 + (static_cast<int>(random % 101) - 50) * .008;
+        const double radius = 7 + ((random >> 8) % 6);
+        const Key court(tx + static_cast<Coord>(std::round(std::cos(angle) * radius)),
+                        ty + static_cast<Coord>(std::round(std::sin(angle) * radius)));
         Key nearest = centre;
         Coord best = 100000;
         for (const auto& path : m_VillagePaths)
@@ -195,7 +202,9 @@ void World::GenerateVillageLayout(int townIndex)
     {
         for (int x = -14; x <= 14 && m_Houses.size() - firstHouse < 60; ++x)
         {
-            const Key site(tx + x, ty + y);
+            // Permute the fallback scan so extra cottages do not fill whole rows at one edge.
+            const int index = ((y + 14) * 29 + x + 14) * 43 + static_cast<int>(Hash(tx, ty) % 841);
+            const Key site(tx + (index % 841) % 29 - 14, ty + (index % 841) / 29 - 14);
             if (m_HouseTiles.count(site) || m_VillagePaths.count(site))
             {
                 continue;

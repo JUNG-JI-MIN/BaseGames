@@ -72,7 +72,7 @@ void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& tr
             },
             tint);
     }
-    if (npc.returningToMarket && (npc.food > 2 || npc.goods > 0))
+    if (npc.regionalFood > 0 || (npc.returningToMarket && (npc.food > 2 || npc.goods > 0)))
     {
         r.DrawCachedMesh(
             "village/carried-sack/v1",
@@ -139,6 +139,15 @@ void World::SyncSocietyScene(Renderer& renderer)
                        if (!person->alive)
                        {
                            caption += person->essential ? L" (치료 중)" : L" (사망)";
+                       }
+                       else if (person->regionalIntent != RegionalIntent::None)
+                       {
+                           caption += person->regionalIntent == RegionalIntent::Commerce ? L" [교역]" :
+                                      (person->regionalIntent == RegionalIntent::Relief ? L" [원조]" : L" [원정]");
+                           if (person->regionalStage == 2)
+                           {
+                               caption += L" 귀환";
+                           }
                        }
                        r.Text(label.x - 24 * m_Zoom, label.y, caption, ink, 13 * m_Zoom);
                        if (selected && person->alive)
@@ -324,7 +333,7 @@ void World::DrawSocietyUI(Renderer& r) const
     {
         panel(819, 188, 265, 108);
         text(832, 201, selected->name + L" · " + JobName(selected->profession), gold, 17);
-        text(832, 229, selected->alive ? GoalName(selected->goal) : L"쓰러짐", paper);
+    text(832, 229, selected->alive ? GoalName(selected->goal) : L"쓰러짐", paper);
         text(832, 259, L"Tab 대상 변경 · 가까이서 E", muted, 13);
     }
     panel(16, 655, 1068, 69);
@@ -406,10 +415,11 @@ void World::DrawSocietyUI(Renderer& r) const
                  gold,
                  14);
         }
-        text(120, 526, L"직접 본 사건과 공개된 마을 소식", gold, 14);
-        for (size_t i = 0; i < m_SocietyNews.size() && i < 2; ++i)
+        const auto& news = m_RegionalNews.empty() ? m_SocietyNews : m_RegionalNews;
+        text(120, 526, L"마을 간 교역·원조·갈등 / 공개된 마을 소식", gold, 14);
+        for (size_t i = 0; i < news.size() && i < 2; ++i)
         {
-            text(120, 550 + static_cast<float>(i) * 34, m_SocietyNews[i], muted, 13, 850);
+            text(120, 550 + static_cast<float>(i) * 34, news[i], muted, 13, 850);
         }
     }
     else if (m_JournalOpen)

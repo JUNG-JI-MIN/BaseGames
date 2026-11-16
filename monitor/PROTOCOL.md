@@ -56,9 +56,9 @@ npcs의 각 요소:
 
 - id, name, home_village_id, profession, goal, emotion: 문자열.
 - 선택: profession_code 정수 0~5 (농부/상인/경비병/사냥꾼/학자/도적).
-- 선택: goal_code 정수 0~16. 0~9는 휴식/경작/사냥/거래/연구/순찰/약탈/도주/신고/전달,
+- 선택: goal_code 정수 0~17. 0~9는 휴식/경작/사냥/거래/연구/순찰/약탈/도주/신고/전달,
   10~14는 생산지 매입/시장 납품/주민 교육/주택 보수/전리품 손질·판매 대기,
-  15는 편지·의뢰 운송, 16은 마을 이주.
+  15는 편지·의뢰 운송, 16은 마을 이주, 17은 마을 간 원정.
   게임은 이 코드도 전송한다. 다른 시스템은 화면 표시 문자열보다 버전별 코드를 기준으로 해석한다.
 - x, y, health, max_health: 숫자. max_health는 양수.
 - alive, inherited, retired, essential: boolean.
@@ -72,6 +72,21 @@ npcs의 각 요소:
 - 선택: personality는 aggression/empathy/greed/caution/loyalty/curiosity의 0 이상 숫자 객체.
 - 선택: farm_id는 같은 메시지의 본인 소유 밭 ID 또는 빈 문자열.
 - 선택: knowledge_cargo, unprocessed_goods는 0 이상 정수, returning_to_market은 boolean.
+
+마을 간 활동 선택 필드:
+
+- npc.regional_intent: 정수 0 없음, 1 교역, 2 식량 원조, 3 약탈 원정.
+- npc.regional_stage: 정수 0 출발 준비, 1 방문 중, 2 귀환 중.
+- npc.regional_food: 0 이상 정수. 개인 식량과 별도로 운반하는 화물이다.
+- npc.regional_import: boolean. 교역 시 외지에서 매입해 자기 마을로 운반하는 활동인지 나타낸다.
+- npc.regional_village_id: 방문 마을 ID 또는 빈 문자열.
+- village.trade_visits, aid_deliveries, raids: 0 이상 정수. 교역 방문, 원조 전달, 약탈 침입 시도 누계.
+- village.diplomacy: 최대 128개의 {village_id, relation, embargo_seconds}.
+  relation은 -100~100, embargo_seconds는 교역 금지의 남은 시간(0 이상)이다.
+- 최상위 regional_news: 마을 간 주요 사건 문자열 최대 8개. NPC 의사결정 정보와 별개인 관찰용 소식이다.
+
+원정 화물은 regional_food를 함께 합산해야 식량을 빠짐없이 집계할 수 있다.
+기존 v1 메시지는 이 필드를 모두 생략할 수 있다. 새 목표 17을 받으려면 서버를 재시작한다.
 
 선택 배열 farms의 각 요소 (최대 2,000개):
 

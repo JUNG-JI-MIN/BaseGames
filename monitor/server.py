@@ -151,7 +151,18 @@ def validate(message):
         if "profession_code" in npc:
             number(npc, "profession_code", 0, 5, integer=True)
         if "goal_code" in npc:
-            number(npc, "goal_code", 0, 16, integer=True)
+            number(npc, "goal_code", 0, 17, integer=True)
+        if "regional_intent" in npc:
+            number(npc, "regional_intent", 0, 3, integer=True)
+        if "regional_stage" in npc:
+            number(npc, "regional_stage", 0, 2, integer=True)
+        if "regional_food" in npc:
+            number(npc, "regional_food", 0, SAFE_INTEGER, integer=True)
+        if "regional_import" in npc:
+            boolean(npc, "regional_import")
+        if "regional_village_id" in npc:
+            destination = text(npc, "regional_village_id", limit=96)
+            require(not destination or destination in homes, "unknown regional destination")
         for field in ("target_id", "promise_target_id", "farm_id", "house_id",
                       "migration_village_id", "assignment_village_id"):
             if field in npc:
@@ -240,6 +251,16 @@ def validate(message):
             require(npc["house_id"] in dwellings and dwellings[npc["house_id"]]["owner_id"] == npc["id"],
                     "unknown or mismatched NPC house")
     for village in villages:
+        for field in ("trade_visits", "aid_deliveries", "raids"):
+            if field in village:
+                number(village, field, 0, SAFE_INTEGER, integer=True)
+        diplomacy = village.get("diplomacy", [])
+        require(isinstance(diplomacy, list) and len(diplomacy) <= 128, "invalid diplomacy")
+        for relation in diplomacy:
+            require(isinstance(relation, dict), "relation object required")
+            require(text(relation, "village_id", identifier=True) in homes, "unknown diplomatic village")
+            number(relation, "relation", -100, 100)
+            number(relation, "embargo_seconds", 0, 1e9)
         if "leader_id" in village:
             leader = text(village, "leader_id", limit=96)
             require(not leader or (leader in people and people[leader]["home_village_id"] == village["id"]),
@@ -325,6 +346,9 @@ def validate(message):
     number(player, "max_health", 0.001, 1e9)
     number(player, "gold", 0, SAFE_INTEGER, integer=True)
     news = message.get("news")
+    regional_news = message.get("regional_news", [])
+    require(isinstance(regional_news, list) and len(regional_news) <= 8, "invalid regional news")
+    require(all(isinstance(item, str) and len(item) <= 2048 for item in regional_news), "invalid regional news text")
     require(isinstance(news, list) and len(news) <= 40, "news: up to 40 strings required")
     require(all(isinstance(item, str) and len(item) <= 2048 for item in news), "invalid news")
     return message

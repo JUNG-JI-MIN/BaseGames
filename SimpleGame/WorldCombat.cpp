@@ -34,10 +34,11 @@ void World::RestartLevel()
     m_FarmChunks.clear();
     m_NextMessageId = 1;
     m_RegionAccumulator = m_PoliticsIn = 0;
-    m_DispatchIn = 30;
+    m_DispatchIn = 8;
     m_Sites.clear();
     m_PlayerRelations.clear();
     m_SocietyNews.clear();
+    m_RegionalNews.clear();
     m_SocietyReady = m_PK = m_SocietyPanel = m_HeirPending = false;
     m_TalkingNpc = m_SelectedNpc = 0;
     m_SocietyTime = 0;

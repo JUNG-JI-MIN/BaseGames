@@ -22,7 +22,7 @@ void World::DrawTerrain(Renderer& r,
                         const Key& key,
                         const ActorTransform& transform) const
 {
-    const std::string mesh = "terrain/rivers-chunk20-v1/" + std::to_string(m_WorldSeed) + "/" +
+    const std::string mesh = "terrain/organic-woodlands-v2/" + std::to_string(m_WorldSeed) + "/" +
                              std::to_string(key.first) + "/" + std::to_string(key.second) + "/" +
                              FarmTerrainKey(key) + (m_Grid ? "/grid" : "/plain");
     r.DrawCachedMesh(
@@ -41,16 +41,28 @@ void World::DrawTerrain(Renderer& r,
                 {
                     const Tile& tile = chunk[y * ChunkSize + x];
                     const float fx = static_cast<float>(x), fy = static_cast<float>(y);
-                    Color color = tile.road ? Color{.28f, .25f, .20f, 1} : Color{.16f, .215f, .18f, 1};
+                    Color color = tile.road ? Color{.30f, .265f, .20f, 1} : Color{.23f, .30f, .19f, 1};
                     if (tile.water)
                     {
                         color = {.075f, .24f, .30f, 1};
                     }
-                    const float factor = .88f + tile.variation * .22f;
+                    const float factor = .90f + tile.variation * .20f;
                     color.r *= factor;
                     color.g *= factor;
                     color.b *= factor;
                     r.Quad(local(fx, fy), local(fx + 1, fy), local(fx + 1, fy + 1), local(fx, fy + 1), color);
+                    const auto detail = Hash(key.first * ChunkSize + x, key.second * ChunkSize + y);
+                    if (!tile.road && !tile.water && tile.prop != Prop::House && tile.prop != Prop::Wall &&
+                        detail % 7 == 0)
+                    {
+                        // Ground cover is baked once per chunk, with no actor or collision overhead.
+                        const float gx = fx + .15f + ((detail >> 16) % 70) / 100.f;
+                        const float gy = fy + .15f + ((detail >> 24) % 70) / 100.f;
+                        const Point2 p = local(gx, gy);
+                        const Color grass{.32f, .39f, .22f, 1};
+                        r.Triangle({p.x - 3, p.y + 1}, {p.x - 4, p.y - 6}, {p.x, p.y}, grass);
+                        r.Triangle({p.x, p.y + 1}, {p.x + 2, p.y - 8}, {p.x + 3, p.y}, grass);
+                    }
                     if (tile.bridge)
                     {
                         // Cached wooden deck follows the full road width across either river.
@@ -62,10 +74,11 @@ void World::DrawTerrain(Renderer& r,
                                    {.48f, .34f, .21f, 1});
                         }
                     }
-                    else if (tile.water)
+                    else if (tile.water && detail % 4 == 0)
                     {
                         const Point2 p = local(fx + .5f, fy + .5f);
-                        r.Rect(p.x - 8, p.y, 16, 1, {.17f, .39f, .44f, 1});
+                        r.Rect(p.x - 5 + static_cast<float>(detail % 9), p.y,
+                               6 + static_cast<float>((detail >> 8) % 8), 1, {.17f, .39f, .44f, 1});
                     }
                     if (m_Grid)
                     {
@@ -76,10 +89,11 @@ void World::DrawTerrain(Renderer& r,
                                local(fx + .035f, fy + .965f),
                                grid);
                     }
-                    if (tile.road && tile.variation > .45f)
+                    if (tile.road && !tile.bridge && detail % 5 == 0)
                     {
                         const Point2 p = local(fx + .5f, fy + .5f);
-                        r.Ellipse({p.x - 6, p.y + 2}, 3, 1.5f, {.36f, .32f, .25f, .7f});
+                        const float offset = static_cast<float>((detail >> 12) % 19) - 9;
+                        r.Ellipse({p.x + offset, p.y + offset * .3f}, 2, 1, {.36f, .32f, .25f, .7f});
                     }
                 }
             }
@@ -201,6 +215,7 @@ void World::SyncScene(Renderer& renderer)
                     (tile.prop == Prop::House && state.repaired) || (tile.prop == Prop::Fire && state.helped);
                 const std::string prop = name + "/prop/" + std::to_string(ly * ChunkSize + lx);
                 const auto* home = houseIndex >= 0 ? &m_Houses[houseIndex] : nullptr;
+                const bool natural = tile.prop == Prop::Tree || tile.prop == Prop::Rock;
                 const Point2 position = Project(home ? home->x : address.first + .5,
                                                 home ? home->y : address.second + .5, 0, renderer);
                 // Larger chunks must not submit every off-screen prop to the asset renderer.
@@ -213,7 +228,9 @@ void World::SyncScene(Renderer& renderer)
                     prop,
                     name,
                     ActorLayer::Object,
-                    {home ? home->x - x : lx + .5, home ? home->y - y : ly + .5, 0, 1},
+                    {home ? home->x - x : lx + .5 + (natural ? tile.offsetX : 0),
+                     home ? home->y - y : ly + .5 + (natural ? tile.offsetY : 0),
+                     0, natural ? tile.scale : 1},
                     [this, tile, boosted, houseIndex](Renderer& r, const ActorTransform& world, float time)
                     {
                         if (tile.prop == Prop::Wall)

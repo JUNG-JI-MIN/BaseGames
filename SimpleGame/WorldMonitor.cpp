@@ -99,7 +99,16 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"technology\":" << TownTechnology(static_cast<int>(i)) << ",\"boundary_radius\":18"
             << ",\"average_strength\":" << Number(town.averageStrength)
             << ",\"average_intelligence\":" << Number(town.averageIntelligence)
-            << ",\"average_agility\":" << Number(town.averageAgility) << "}";
+            << ",\"average_agility\":" << Number(town.averageAgility)
+            << ",\"trade_visits\":" << town.tradeVisits << ",\"aid_deliveries\":" << town.aidDeliveries
+            << ",\"raids\":" << town.raids << ",\"diplomacy\":[";
+        for (int other = 0; other < TownCount; ++other)
+        {
+            out << (other ? "," : "") << "{\"village_id\":" << Quote(std::to_string(other))
+                << ",\"relation\":" << Number(town.relations[other])
+                << ",\"embargo_seconds\":" << (std::max)(0.0, town.embargoUntil[other] - m_SocietyTime) << "}";
+        }
+        out << "]}";
     }
     out << "],\"npcs\":[";
 
@@ -118,6 +127,10 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
             << ",\"assignment_village_id\":"
             << Quote(npc.assignmentTown >= 0 ? std::to_string(npc.assignmentTown) : "")
             << ",\"knowledge_cargo\":" << npc.knowledgeCargo
+            << ",\"regional_intent\":" << static_cast<int>(npc.regionalIntent)
+            << ",\"regional_stage\":" << npc.regionalStage << ",\"regional_food\":" << npc.regionalFood
+            << ",\"regional_import\":" << npc.regionalImport
+            << ",\"regional_village_id\":" << Quote(npc.regionalTown >= 0 ? std::to_string(npc.regionalTown) : "")
             << ",\"unprocessed_goods\":" << npc.unprocessedGoods
             << ",\"returning_to_market\":" << npc.returningToMarket
             << ",\"goal\":" << Quote(std::wstring(GoalName(npc.goal))) << ",\"x\":" << Number(npc.x)
@@ -288,6 +301,11 @@ World::MonitorSnapshot(const std::string& worldId, const std::string& sessionId,
                 }
             }
         }
+    }
+    out << "],\"regional_news\":[";
+    for (size_t i = 0; i < m_RegionalNews.size(); ++i)
+    {
+        out << (i ? "," : "") << Quote(m_RegionalNews[i]);
     }
     out << "],\"news\":[";
     for (size_t i = 0; i < m_SocietyNews.size() && i < 12; ++i)

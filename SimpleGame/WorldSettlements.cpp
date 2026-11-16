@@ -27,7 +27,8 @@ void World::InitializeSettlements()
         town.character = characters[i];
         town.x = 4.5 + offsets[i][0] * 96;
         town.y = 3.5 + offsets[i][1] * 96;
-        town.food = 160;
+        const int food[] = {240, 100, 85, 110, 75, 180, 70};
+        town.food = food[i];
         town.treasury = 900;
         town.goods = 15;
         const float knowledge[] = {0, 10, 8, 24, 2, 4, 12};
@@ -179,7 +180,9 @@ float World::TownAffinity(const SocietyNpc& npc, int town) const
     const float ambition = village.strength * (.2f + npc.personality.aggression) +
                            village.intelligence * (.2f + npc.personality.curiosity) +
                            village.agility * (.2f + npc.personality.caution);
-    return alignment + ambition * .7f + village.maintenance * .04f;
+    const float security = m_Towns[npc.home].relations[town] * .12f;
+    const float foodSecurity = (std::min)(180, village.food) * .08f;
+    return alignment + ambition * .7f + village.maintenance * .04f + security + foodSecurity;
 }
 
 void World::UpdateTownPolitics(float seconds)
@@ -232,7 +235,8 @@ void World::UpdateTownPolitics(float seconds)
                                                   town.averageStrength,
                                                   town.averageIntelligence,
                                                   town.averageAgility,
-                                                  town.maintenance};
+                                                  town.maintenance,
+                                                  town.food, town.Price()};
             }
         }
         const int nextLeader = leader ? leader->id : 0;
@@ -306,6 +310,7 @@ void World::ReleaseMigration(SocietyNpc& npc)
 void World::OfferRegionalGoals(SocietyNpc& npc,
                                const std::function<void(NpcGoal, float, double, double, int)>& offer)
 {
+    OfferExpeditionGoal(npc, offer);
     if (npc.migrationTown >= 0)
     {
         const auto& house = m_Houses[npc.reservedHouse];
@@ -355,7 +360,8 @@ void World::QueueTownMessage(
                            source.averageStrength,
                            source.averageIntelligence,
                            source.averageAgility,
-                           source.maintenance};
+                           source.maintenance,
+                           source.food, source.Price()};
     message.x = board.first;
     message.y = board.second;
     m_Towns[origin].treasury -= message.fee;
@@ -418,6 +424,7 @@ void World::UpdateRegion(float seconds)
     m_RegionAccumulator = 0;
     m_PoliticsIn -= elapsed;
     m_DispatchIn -= elapsed;
+    UpdateRegionalLife(elapsed);
     if (m_PoliticsIn <= 0)
     {
         UpdateTownPolitics(30);
@@ -463,6 +470,7 @@ void World::UpdateRegion(float seconds)
         npc.migrationIn -= elapsed;
         if (npc.migrationIn <= 0 && npc.migrationTown < 0 && npc.threatTime <= 0 &&
             m_Towns[npc.home].leader != npc.id && npc.assignmentTown < 0 &&
+            npc.regionalIntent == RegionalIntent::None &&
             std::none_of(
                 m_Messages.begin(),
                 m_Messages.end(),
@@ -510,7 +518,8 @@ void World::UpdateRegion(float seconds)
         for (auto& message : m_Messages)
         {
             if (!message.delivered && message.carrier == 0 && npc.profession == Profession::Merchant &&
-                npc.migrationTown < 0 && npc.threatTime <= 0 && carried < 3 &&
+                npc.migrationTown < 0 && npc.regionalIntent == RegionalIntent::None &&
+                npc.threatTime <= 0 && carried < 3 &&
                 (deliveryTown < 0 || deliveryTown == message.destination) &&
                 std::hypot(npc.x - message.x, npc.y - message.y) < 3 &&
                 ClearShot(npc.x, npc.y, message.x, message.y))
@@ -586,6 +595,10 @@ void World::UpdateRegion(float seconds)
 
 bool World::ExecuteRegionalActivity(SocietyNpc& npc)
 {
+    if (npc.goal == NpcGoal::Expedition)
+    {
+        return ExecuteExpedition(npc);
+    }
     if (npc.goal == NpcGoal::Courier)
     {
         for (auto& message : m_Messages)
@@ -597,6 +610,14 @@ bool World::ExecuteRegionalActivity(SocietyNpc& npc)
                 continue;
             }
             message.delivered = true;
+            const auto* accused = Npc(message.subject);
+            if (message.kind == 1 && accused && accused->home == message.destination &&
+                accused->profession == Profession::Bandit &&
+                m_Towns[message.destination].architectureMorality < -25)
+            {
+                auto& receiver = m_Towns[message.destination];
+                receiver.relations[message.origin] = (std::max)(-100.f, receiver.relations[message.origin] - 10);
+            }
             message.x = board.first;
             message.y = board.second;
             npc.gold += message.fee;

@@ -36,7 +36,16 @@ enum class NpcGoal
     Maintain,
     Process,
     Courier,
-    Migrate
+    Migrate,
+    Expedition
+};
+
+enum class RegionalIntent
+{
+    None,
+    Commerce,
+    Relief,
+    Plunder
 };
 enum class KnowledgeSource
 {
@@ -71,6 +80,7 @@ struct TownKnowledge
 {
     bool known = false;
     float morality = 0, strength = 0, intelligence = 0, agility = 0, maintenance = 0;
+    int food = 0, price = 2;
 };
 
 struct SocietyNpc
@@ -87,6 +97,11 @@ struct SocietyNpc
     NpcGoal goal = NpcGoal::Rest;
     int home = 0, destinationTown = 0, target = 0;
     int farm = -1;
+    RegionalIntent regionalIntent = RegionalIntent::None;
+    int regionalTown = -1, regionalStage = 0, regionalFood = 0, regionalPrice = 2;
+    double regionalReadyAt = 0, regionalDeadline = 0;
+    bool regionalSucceeded = false;
+    bool regionalImport = false;
     int house = -1, migrationTown = -1, reservedHouse = -1, assignmentTown = -1;
     float migrationIn = 90;
     std::deque<unsigned int> readMessages;
@@ -145,11 +160,15 @@ struct Settlement
     float averageStrength = 0, averageIntelligence = 0, averageAgility = 0;
     float architectureMorality = 0;
     int technology = 1;
+    std::array<float, 7> relations = {};
+    std::array<double, 7> embargoUntil = {};
+    int tradeVisits = 0, aidDeliveries = 0, raids = 0;
     int fieldSite = -1, huntSite = -1, ruinSite = -1;
 
     int Price() const
     {
-        return food < 12 ? 6 : (food < 25 ? 4 : 2);
+        const int mouths = residents > 0 ? residents : 50;
+        return food < mouths ? 6 : (food < mouths * 3 ? 4 : 2);
     }
 };
 

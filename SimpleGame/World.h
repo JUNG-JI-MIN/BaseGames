@@ -85,6 +85,10 @@ private:
     std::vector<int> TownRoute(int start, int finish) const;
     bool BuildNpcRoute(SocietyNpc& npc);
     void UpdateRegion(float seconds);
+    void UpdateRegionalLife(float seconds);
+    void OfferExpeditionGoal(SocietyNpc& npc,
+                             const std::function<void(NpcGoal, float, double, double, int)>& offer);
+    bool ExecuteExpedition(SocietyNpc& npc);
     void UpdateTownPolitics(float seconds);
     float TownAffinity(const SocietyNpc& npc, int town) const;
     void QueueTownMessage(
@@ -140,8 +144,9 @@ private:
     std::vector<std::pair<int, int>> m_Roads;
     std::deque<TownMessage> m_Messages;
     unsigned int m_NextMessageId = 1;
-    float m_RegionAccumulator = 0, m_PoliticsIn = 0, m_DispatchIn = 30;
+    float m_RegionAccumulator = 0, m_PoliticsIn = 0, m_DispatchIn = 8;
     std::deque<std::wstring> m_SocietyNews;
+    std::deque<std::wstring> m_RegionalNews;
     std::map<int, NpcRelationship> m_PlayerRelations;
     double m_SocietyTime = 0;
     float m_SocietyLogIn = 0;
@@ -175,6 +180,7 @@ private:
         float variation;
         Prop prop;
         bool water = false, bridge = false;
+        float offsetX = 0, offsetY = 0, scale = 1;
     };
 
     using Coord = std::int64_t;
@@ -185,8 +191,9 @@ private:
     std::map<Key, int> m_VillagePaths;
     std::string FarmTerrainKey(const Key& chunk) const;
     static Coord ChunkAt(double position);
-    Tile Generate(Coord x, Coord y) const;
+    Tile Generate(Coord x, Coord y, bool visual = true) const;
     std::uint64_t Hash(Coord x, Coord y) const;
+    float TerrainNoise(double x, double y, int salt) const;
     bool CanStand(double x, double y) const;
     Point2 Project(double x, double y, float height, const Renderer& r) const;
     void DrawProp(Renderer& r,

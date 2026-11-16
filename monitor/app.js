@@ -131,7 +131,11 @@ function renderVillages(worlds)
             cell(row, village.name, world.world_id + " / #" + village.id +
                 " · (" + fmt(village.x, 1) + ", " + fmt(village.y, 1) + ")");
             const leader = world.snapshot.npcs.find((npc) => npc.id === village.leader_id);
-            cell(row, village.character || "—", leader ? "이장 " + leader.name : "이장 정보 없음");
+            const embargoes = (village.diplomacy || []).filter((entry) => entry.embargo_seconds > 0)
+                .map((entry) => world.snapshot.villages.find((town) => town.id === entry.village_id)?.name || entry.village_id);
+            cell(row, village.character || "—", (leader ? "이장 " + leader.name : "이장 정보 없음") +
+                " · 교역 " + fmt(village.trade_visits || 0) + " · 원조 " + fmt(village.aid_deliveries || 0) +
+                " · 침입 " + fmt(village.raids || 0) + (embargoes.length ? " · 교역 금지: " + embargoes.join(", ") : ""));
             cell(row, fmt(village.average_morality, 1),
                 [village.average_strength, village.average_intelligence, village.average_agility]
                     .map((value) => fmt(value, 1)).join(" / "));
@@ -302,6 +306,10 @@ function renderDetail(worlds)
             ? npc.known_village_ids.map(villageName).join(" · ") : "—"],
         ["연구 자료 / 미손질 전리품", fmt(npc.knowledge_cargo) + " / " + fmt(npc.unprocessed_goods)],
         ["시장 운반", npc.returning_to_market === undefined ? "—" : (npc.returning_to_market ? "운반 중" : "대기")],
+        ["마을 간 활동", ["없음", "교역", "식량 원조", "약탈 원정"][npc.regional_intent || 0] +
+            (npc.regional_intent ? " · " + villageName(npc.regional_village_id) + " · " +
+             ["출발 준비", "방문 중", "귀환 중"][npc.regional_stage || 0] +
+             " · 운반 식량 " + fmt(npc.regional_food || 0) : "")],
         ["치료 남은 시간", fmt(npc.recovery_seconds, 1) + "초"],
         ["성향", npc.personality && typeof npc.personality === "object"
             ? Object.entries(npc.personality).map(([key, value]) => key + " " + fmt(value, 2)).join(" · ") : "—"],
@@ -317,7 +325,8 @@ function renderFeeds(worlds)
     let newsCount = 0;
     for (const world of worlds)
     {
-        for (const message of world.snapshot.news.slice(0, 4))
+        const news = [...new Set([...(world.snapshot.regional_news || []), ...world.snapshot.news])];
+        for (const message of news.slice(0, 6))
         {
             const item = node("li");
             item.append(node("small", world.world_id), node("span", message));

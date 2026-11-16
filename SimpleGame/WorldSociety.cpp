@@ -44,7 +44,8 @@ const wchar_t* World::GoalName(NpcGoal goal)
                                      L"주택 보수",
                                      L"전리품 손질·판매 대기",
                                      L"편지·의뢰 운송",
-                                     L"다른 마을로 이주"};
+                                     L"다른 마을로 이주",
+                                     L"마을 간 교역·원조·원정"};
     return names[static_cast<int>(goal)];
 }
 
@@ -100,6 +101,15 @@ void World::SocietyEvent(const std::string& kind,
                                 "sim=" + std::to_string(m_SocietyTime) + " actor=" + std::to_string(actor) +
                                     " target=" + std::to_string(target) + " x=" + std::to_string(x) +
                                     " y=" + std::to_string(y) + " text=" + Utf8(message));
+    if (kind == "regional_trade" || kind == "regional_relief" || kind == "regional_raid" ||
+        kind == "trade_embargo")
+    {
+        m_RegionalNews.push_front(message);
+        if (m_RegionalNews.size() > 8)
+        {
+            m_RegionalNews.pop_back();
+        }
+    }
     const bool witnessed =
         !m_Defeated && std::hypot(x - m_PlayerX, y - m_PlayerY) < 8 && ClearShot(m_PlayerX, m_PlayerY, x, y);
     if (publicNews || witnessed || actor == m_PlayerPersonId || target == m_PlayerPersonId)
@@ -244,7 +254,7 @@ void World::InitializeSociety()
     }
     UpdateTownPolitics(0);
     PerformanceLog::Get().Event("world/geography",
-        "chunk_size=20 terrain_period=8 towns=7 town_spacing=96 rivers=2 river_width=9 boundary_radius=18 gate_width=5");
+        "chunk_size=20 terrain=organic-woodlands-v2 towns=7 town_spacing=96 rivers=2 river_width=9 boundary_radius=18 gate_width=5");
     m_Notice = L"일곱 마을, 주민 350명. E 교류 · V 생활 · 시장 우편함 B 편지 · N 관찰 · Tab 선택.";
     m_NoticeSeconds = 14;
     SocietyEvent("start",
@@ -660,6 +670,12 @@ void World::NpcDied(SocietyNpc& npc, int killer)
         return;
     }
     ReleaseMigration(npc);
+    // Cargo is physical property: a carrier's death transfers it with the other possessions.
+    npc.food += npc.regionalFood;
+    npc.regionalFood = 0;
+    npc.regionalIntent = RegionalIntent::None;
+    npc.regionalTown = -1;
+    npc.regionalImport = false;
     if (npc.house >= 0)
     {
         m_Houses[npc.house].owner = 0;
@@ -1225,7 +1241,10 @@ void World::UpdateSociety(float seconds)
                   << " alive=" << npc.alive << " inherited=" << npc.inherited << " retired=" << npc.retired
                   << " job=" << static_cast<int>(npc.profession) << " goal=" << static_cast<int>(npc.goal)
                   << " x=" << npc.x << " y=" << npc.y << " hp=" << npc.health << " gold=" << npc.gold
-                  << " food=" << npc.food << " goods=" << npc.goods << " insight=" << npc.insight
+                  << " food=" << npc.food << " regional_food=" << npc.regionalFood
+                  << " regional_intent=" << static_cast<int>(npc.regionalIntent)
+                  << " regional_town=" << npc.regionalTown << " regional_stage=" << npc.regionalStage
+                  << " goods=" << npc.goods << " insight=" << npc.insight
                   << " strength=" << npc.strength << " intelligence=" << npc.intelligence
                   << " agility=" << npc.agility << " hunger=" << npc.hunger << " fatigue=" << npc.fatigue
                   << " morality=" << npc.morality << " target=" << npc.target

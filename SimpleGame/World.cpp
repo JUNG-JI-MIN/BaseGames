@@ -69,20 +69,29 @@ std::uint64_t World::Hash(Coord x, Coord y) const
     return value ^ (value >> 31);
 }
 
-World::Tile World::Generate(Coord x, Coord y) const
+float World::TerrainNoise(double x, double y, int salt) const
 {
-    // Terrain spacing stays in world tiles, independently of streaming chunks.
-    constexpr int terrainPeriod = 8;
-    const int lx = static_cast<int>((x % terrainPeriod + terrainPeriod) % terrainPeriod);
-    const int ly = static_cast<int>((y % terrainPeriod + terrainPeriod) % terrainPeriod);
-    const Coord cx = (x - lx) / terrainPeriod;
-    const Coord cy = (y - ly) / terrainPeriod;
-    const auto hash = Hash(x, y);
-    const bool settlement = (cx == 0 && cy == 0) || Hash(cx, cy) % 7 == 0;
+    const Coord ix = static_cast<Coord>(std::floor(x)), iy = static_cast<Coord>(std::floor(y));
+    const double fx = x - ix, fy = y - iy;
+    const double u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    auto sample = [&](Coord a, Coord b)
+    {
+        return (Hash(a + salt * 7919, b - salt * 104729) & 65535) / 65535.0;
+    };
+    const double a = sample(ix, iy) * (1 - u) + sample(ix + 1, iy) * u;
+    const double b = sample(ix, iy + 1) * (1 - u) + sample(ix + 1, iy + 1) * u;
+    return static_cast<float>(a * (1 - v) + b * v);
+}
 
-    // Retain the original eight-tile terrain rhythm when streaming chunks change size.
-    Tile tile = {
-        lx == 3 || lx == 4 || ly == 3 || ly == 4, static_cast<float>(hash % 100) / 100.f, Prop::None};
+World::Tile World::Generate(Coord x, Coord y, bool visual) const
+{
+    const auto hash = Hash(x, y);
+    Tile tile = {false, .5f, Prop::None};
+    // Coherent ground colour removes the independent random checkerboard on every tile.
+    tile.variation = visual ? TerrainNoise(x / 14.0, y / 14.0, 31) : .5f;
+    tile.offsetX = (static_cast<int>((hash >> 16) % 101) - 50) * .003f;
+    tile.offsetY = (static_cast<int>((hash >> 24) % 101) - 50) * .003f;
+    tile.scale = .78f + static_cast<float>((hash >> 32) % 7) * .07f;
 
     // Reserve connected settlement and work footprints in world coordinates.
     if (m_SocietyReady)
@@ -122,6 +131,14 @@ World::Tile World::Generate(Coord x, Coord y) const
         {
             const Coord tx = static_cast<Coord>(std::floor(town.x));
             const Coord ty = static_cast<Coord>(std::floor(town.y));
+            const Coord dx = std::abs(x - tx), dy = std::abs(y - ty);
+            // Reserve gate approaches even where no regional road leaves this town.
+            // The old global grid incidentally kept these clear; natural forests must do so explicitly.
+            if ((dx <= 2 && dy >= 16 && dy <= 21) || (dy <= 2 && dx >= 16 && dx <= 21))
+            {
+                tile.road = true;
+                return tile;
+            }
             if (std::abs(x - tx) <= TownRadius && std::abs(y - ty) <= TownRadius)
             {
                 tile.road = m_VillagePaths.count(Key(x, y)) != 0;
@@ -129,8 +146,7 @@ World::Tile World::Generate(Coord x, Coord y) const
                 {
                     tile.prop = Prop::Fire;
                 }
-                else if (!tile.road && std::abs(x - tx) + std::abs(y - ty) > 7 && hash % 37 == 0 &&
-                         (x - tx) % 3 == 0 && (y - ty) % 3 == 0)
+                else if (!tile.road && std::abs(x - tx) + std::abs(y - ty) > 7 && hash % 61 == 0)
                 {
                     tile.prop = hash % 5 == 0 ? Prop::Rock : Prop::Tree;
                 }
@@ -159,23 +175,28 @@ World::Tile World::Generate(Coord x, Coord y) const
         return tile;
     }
 
-    // Blocking scenery occupies isolated anchors only: no closed obstacle rings.
-    const bool anchor = (lx == 1 || lx == 5) && (ly == 1 || ly == 5);
+    // Local priority sampling produces irregular, separated tree anchors within broad forest patches.
+    // Keep blocking neighbours separated so their footprints cannot form a closed obstacle ring.
+    const float forest = TerrainNoise(x / 22.0, y / 22.0, 73);
+    const int density = static_cast<int>((std::max)(0.f, forest - .30f) * 430);
+    bool anchor = static_cast<int>(hash % 1000) < density;
     if (anchor)
     {
-        if (settlement && hash % 3 == 0)
+        for (int dy = -1; dy <= 1 && anchor; ++dy)
         {
-            tile.prop = Prop::House;
-        }
-        else
-        {
-            tile.prop = hash % 3 == 0 ? Prop::Rock : Prop::Tree;
+            for (int dx = -1; dx <= 1; ++dx)
+            {
+                if ((dx != 0 || dy != 0) && Hash(x + dx, y + dy) % 1000 <= hash % 1000)
+                {
+                    anchor = false;
+                    break;
+                }
+            }
         }
     }
-
-    if (settlement && lx == 3 && ly == 5)
+    if (anchor)
     {
-        tile.prop = Prop::None; // Inhabitants are persistent society actors, not static props.
+        tile.prop = hash % 9 == 0 ? Prop::Rock : Prop::Tree;
     }
 
     // Keep guaranteed tutorial resources and a camp, while surrounding chunks vary by seed.
@@ -208,7 +229,10 @@ bool World::CanStand(double x, double y) const
     {
         for (Coord ix = tx - 1; ix <= tx + 1; ++ix)
         {
-            const Tile tile = Generate(ix, iy);
+            const Coord cx = ChunkAt(ix + .5), cy = ChunkAt(iy + .5);
+            const auto loaded = m_Chunks.find(Key(cx, cy));
+            const Tile tile = loaded == m_Chunks.end() ? Generate(ix, iy, false) :
+                              loaded->second[static_cast<size_t>((iy - cy * ChunkSize) * ChunkSize + ix - cx * ChunkSize)];
             const Prop prop = tile.prop;
             if (tile.water && !tile.bridge)
             {
@@ -223,10 +247,11 @@ bool World::CanStand(double x, double y) const
             {
                 continue;
             }
+            const bool natural = prop == Prop::Tree || prop == Prop::Rock;
             const double half = prop == Prop::Wall ? .5 :
-                                (prop == Prop::House ? .48 : (prop == Prop::Tree ? .17 : .25));
-            const double dx = (std::max)(0.0, std::abs(x - (ix + .5)) - half);
-            const double dy = (std::max)(0.0, std::abs(y - (iy + .5)) - half);
+                                (prop == Prop::House ? .48 : (prop == Prop::Tree ? .17 : .25) * tile.scale);
+            const double dx = (std::max)(0.0, std::abs(x - (ix + .5 + (natural ? tile.offsetX : 0))) - half);
+            const double dy = (std::max)(0.0, std::abs(y - (iy + .5 + (natural ? tile.offsetY : 0))) - half);
             if (dx * dx + dy * dy < .16 * .16)
             {
                 return false;
