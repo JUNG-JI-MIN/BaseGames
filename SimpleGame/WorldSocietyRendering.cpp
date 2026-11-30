@@ -5,6 +5,135 @@
 #include <iomanip>
 #include <sstream>
 
+namespace
+{
+void DrawResourceGround(Renderer& r, int kind, int variant)
+{
+    const Color earth[] = {{.37f, .28f, .17f, 1}, {.25f, .33f, .21f, 1}, {.30f, .33f, .31f, 1}};
+    r.Quad({-65, -5}, {-15, -35}, {59, -10}, {66, 13}, earth[kind]);
+    r.Quad({-65, -5}, {66, 13}, {14, 35}, {-55, 18}, earth[kind]);
+    for (int i = 0; i < 9; ++i)
+    {
+        const float x = -49.f + i * 12;
+        const float y = static_cast<float>((i * 17 + variant * 7) % 29) - 14;
+        if (kind == 0)
+        {
+            r.Quad({x - 6, y - 9}, {x + 19, y + 3}, {x + 17, y + 5}, {x - 8, y - 7}, {.23f, .17f, .11f, 1});
+        }
+        else
+        {
+            r.Ellipse({x, y}, 5, 2, {.40f, .43f, .30f, 1});
+            r.Triangle({x, y}, {x - 2, y - 6}, {x + 2, y - 1}, {.44f, .51f, .28f, 1});
+        }
+    }
+    if (kind == 1)
+    {
+        // Paired tracks lead into the hunting ground.
+        for (int i = 0; i < 5; ++i)
+        {
+            r.Ellipse({-21.f + i * 9, 23.f - i * 5}, 2, 1.4f, {.15f, .20f, .13f, 1});
+            r.Ellipse({-16.f + i * 9, 25.f - i * 5}, 2, 1.4f, {.15f, .20f, .13f, 1});
+        }
+    }
+    if (kind == 2)
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            const float x = -37.f + i * 17;
+            r.Quad({x, 9}, {x + 12, 14}, {x + 5, 19}, {x - 8, 14}, {.48f, .48f, .39f, 1});
+        }
+    }
+}
+
+void DrawResourceObjects(Renderer& r, int kind, int variant, int abundance)
+{
+    const Color wood{.35f, .23f, .13f, 1};
+    const Color edge{.62f, .46f, .26f, 1};
+    if (kind == 0)
+    {
+        // Crop clusters thin out as this shared gathering field is depleted.
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int plant = 0; plant < abundance * 2; ++plant)
+            {
+                const float x = -34.f + plant * 12 + row * 6;
+                const float y = -8.f + row * 11;
+                const float height = 12.f + (plant + row + variant) % 3 * 3;
+                r.Quad({x, y}, {x + 2, y}, {x + 1, y - height}, {x, y - height}, {.57f, .59f, .27f, 1});
+                r.Ellipse({x + 1, y - height}, 2.5f, 5, {.89f, .73f, .34f, 1});
+                r.Triangle({x, y - 3}, {x - 7, y - 10}, {x, y - 7}, {.43f, .55f, .25f, 1});
+            }
+        }
+        r.Rect(-47, -45, 3, 47, wood);
+        r.Quad({-58, -40}, {-34, -36}, {-35, -23}, {-58, -27}, {.38f, .51f, .30f, 1});
+        r.Ellipse({-46, -48}, 5, 6, {.77f, .61f, .39f, 1});
+        r.Ellipse({-46, -53}, 12, 3, {.76f, .61f, .31f, 1});
+        r.Quad({-51, -58}, {-43, -58}, {-40, -53}, {-53, -53}, {.68f, .50f, .25f, 1});
+        r.Quad({36, 7}, {52, 10}, {49, 23}, {37, 20}, edge);
+        r.Ellipse({44, 8}, 9, 4, wood);
+        r.Rect(58, -26, 2, 42, edge);
+        r.Quad({55, -29}, {64, -26}, {63, -17}, {57, -19}, {.58f, .61f, .57f, 1});
+    }
+    else if (kind == 1)
+    {
+        r.Rect(-43, -55, 4, 58, wood);
+        r.Rect(-11, -51, 4, 56, wood);
+        r.Quad({-45, -56}, {-8, -52}, {-8, -47}, {-45, -51}, edge);
+        r.Quad({-34, -47}, {-19, -45}, {-15, -23}, {-27, -15}, {.65f, .46f, .28f, 1});
+        r.Triangle({-34, -47}, {-39, -29}, {-27, -15}, {.55f, .37f, .22f, 1});
+        r.Ellipse({32, -12}, 18, 7, {.48f, .34f, .21f, 1});
+        r.Quad({14, -12}, {49, -12}, {48, 5}, {16, 7}, wood);
+        r.Ellipse({32, -12}, 17, 6, {.73f, .59f, .37f, 1});
+        r.Ellipse({32, -12}, 10, 3, {.53f, .41f, .25f, 1});
+        r.Quad({33, -14}, {36, -13}, {44, -35}, {41, -36}, edge);
+        r.Quad({39, -39}, {51, -35}, {47, -27}, {37, -31}, {.63f, .67f, .62f, 1});
+        r.Rect(-57, -34, 3, 45, wood);
+        r.Quad({-60, -35}, {-43, -35}, {-36, -29}, {-43, -23}, {.71f, .57f, .32f, 1});
+        // A target and bow identify hunting even when the clearing has no stock.
+        r.Ellipse({4, -26}, 11, 15, {.69f, .54f, .32f, 1});
+        r.Ellipse({4, -26}, 7, 10, {.82f, .75f, .55f, 1});
+        r.Ellipse({4, -26}, 3, 4, {.61f, .28f, .20f, 1});
+        r.Rect(2, -13, 3, 21, wood);
+        for (int bundle = 0; bundle < abundance; ++bundle)
+        {
+            const float x = -17.f + bundle * 11;
+            r.Ellipse({x, 16}, 8, 4, {.61f, .42f, .28f, 1});
+            r.Rect(x - 1, 12, 2, 8, {.78f, .66f, .43f, 1});
+        }
+    }
+    else
+    {
+        const Color stone{.49f, .52f, .48f, 1};
+        const Color shade{.32f, .37f, .35f, 1};
+        // Broken columns frame an exposed tablet, with moss crossing the masonry.
+        for (int column = 0; column < 2; ++column)
+        {
+            const float x = -40.f + column * 70;
+            const float h = column == 0 ? 52.f : 32.f;
+            r.Quad({x - 10, 0}, {x + 5, 5}, {x + 5, 5 - h}, {x - 10, -h}, stone);
+            r.Quad({x + 5, 5}, {x + 13, -1}, {x + 13, -h - 1}, {x + 5, 5 - h}, shade);
+            r.Quad({x - 12, -h}, {x + 4, -h + 5}, {x + 14, -h - 1}, {x, -h - 6}, {.64f, .64f, .54f, 1});
+            for (int joint = 1; joint < 4; ++joint)
+            {
+                const float y = -h * joint / 4;
+                r.Quad({x - 10, y}, {x + 5, y + 5}, {x + 5, y + 6}, {x - 10, y + 1}, shade);
+            }
+            r.Ellipse({x, 1}, 13, 4, {.30f, .43f, .26f, 1});
+        }
+        r.Quad({-15, 10}, {16, 13}, {12, -23}, {-11, -27}, {.27f, .34f, .34f, 1});
+        r.Quad({-11, 7}, {12, 9}, {8, -19}, {-8, -21}, {.48f, .55f, .51f, 1});
+        for (int rune = 0; rune < abundance; ++rune)
+        {
+            const float y = -14.f + rune * 7;
+            r.Quad({-5, y}, {5, y + 1}, {2, y + 3}, {-5, y + 2}, {.63f, .82f, .74f, 1});
+        }
+        r.Quad({-29, 19}, {-13, 22}, {-8, 17}, {-20, 12}, stone);
+        r.Rect(38, -3, 2, 23, wood);
+        r.Ellipse({39, -3}, 4, 3, {.84f, .69f, .38f, 1});
+    }
+}
+}
+
 void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& transform) const
 {
     const Point2 p = Project(transform.x, transform.y, transform.height, r);
@@ -142,8 +271,10 @@ void World::SyncSocietyScene(Renderer& renderer)
                        }
                        else if (person->regionalIntent != RegionalIntent::None)
                        {
-                           caption += person->regionalIntent == RegionalIntent::Commerce ? L" [교역]" :
-                                      (person->regionalIntent == RegionalIntent::Relief ? L" [원조]" : L" [원정]");
+                           caption += person->regionalIntent == RegionalIntent::Commerce
+                                          ? L" [교역]"
+                                          : (person->regionalIntent == RegionalIntent::Relief ? L" [원조]"
+                                                                                              : L" [원정]");
                            if (person->regionalStage == 2)
                            {
                                caption += L" 귀환";
@@ -211,45 +342,74 @@ void World::SyncSocietyScene(Renderer& renderer)
                    {
                        const auto& site = m_Sites[i];
                        const Point2 p = Project(at.x, at.y, 0, r);
-                       if (p.x < -150 || p.x > r.Width() + 150 || p.y < -100 || p.y > r.Height() + 100)
+                       if (p.x < -150 * m_Zoom || p.x > r.Width() + 150 * m_Zoom || p.y < -100 * m_Zoom ||
+                           p.y > r.Height() + 150 * m_Zoom)
                        {
                            return;
                        }
-                       r.DrawCachedMesh(
-                           "society/site/v1/" + std::to_string(site.kind),
-                           p,
-                           m_Zoom,
-                           [&]()
-                           {
-                               const Color color = site.kind == 0
-                                                       ? Color{.42f, .38f, .20f, 1}
-                                                       : (site.kind == 1 ? Color{.42f, .25f, .22f, 1}
-                                                                         : Color{.30f, .36f, .45f, 1});
-                               r.Quad({0, -32}, {64, 0}, {0, 32}, {-64, 0}, color);
-                               for (int row = -2; row <= 2; ++row)
-                               {
-                                   r.Rect(-24, static_cast<float>(row * 7), 48, 2, {.61f, .56f, .35f, 1});
-                               }
-                           });
+                       r.DrawCachedMesh("society/site-ground/v2/" + std::to_string(site.kind) + "/" +
+                                            std::to_string((i / 3) % 3),
+                                        p,
+                                        m_Zoom,
+                                        [&]()
+                                        {
+                                            DrawResourceGround(r, site.kind, static_cast<int>((i / 3) % 3));
+                                        });
                    });
-        PlaceActor("world/society/site/" + std::to_string(i) + "/label",
+        PlaceActor("world/society/site/" + std::to_string(i) + "/objects",
                    "world/society/site/" + std::to_string(i),
-                   ActorLayer::Marker,
-                   {0, 0, 36, 1},
+                   ActorLayer::Object,
+                   {},
                    [this, i](Renderer& r, const ActorTransform& at, float)
                    {
-                       const Point2 p = Project(at.x, at.y, at.height, r);
-                       if (p.x < -150 || p.x > r.Width() + 150 || p.y < -100 || p.y > r.Height() + 100)
+                       const auto& site = m_Sites[i];
+                       const Point2 p = Project(at.x, at.y, 0, r);
+                       if (p.x < -150 * m_Zoom || p.x > r.Width() + 150 * m_Zoom || p.y < -100 * m_Zoom ||
+                           p.y > r.Height() + 150 * m_Zoom)
                        {
                            return;
                        }
-                       r.Text(p.x - 65 * m_Zoom,
-                              p.y,
-                              m_Sites[i].name + L" [V] " +
-                                  std::to_wstring(static_cast<int>(m_Sites[i].stock)),
-                              {.85f, .78f, .56f, 1},
-                              14 * m_Zoom);
+                       const float fullness = site.capacity > 0 ? site.stock / site.capacity : 0;
+                       const int abundance =
+                           static_cast<int>(std::ceil((std::clamp)(fullness, 0.f, 1.f) * 3));
+                       r.DrawCachedMesh("society/site-objects/v2/" + std::to_string(site.kind) + "/" +
+                                            std::to_string((i / 3) % 3) + "/" + std::to_string(abundance),
+                                        p,
+                                        m_Zoom,
+                                        [&]()
+                                        {
+                                            DrawResourceObjects(
+                                                r, site.kind, static_cast<int>((i / 3) % 3), abundance);
+                                        });
                    });
+        PlaceActor(
+            "world/society/site/" + std::to_string(i) + "/label",
+            "world/society/site/" + std::to_string(i),
+            ActorLayer::Marker,
+            {0, 0, 78, 1},
+            [this, i](Renderer& r, const ActorTransform& at, float)
+            {
+                const Point2 p = Project(at.x, at.y, at.height, r);
+                if (p.x < -150 || p.x > r.Width() + 150 || p.y < -100 || p.y > r.Height() + 100)
+                {
+                    return;
+                }
+                r.Text(p.x - 65 * m_Zoom,
+                       p.y,
+                       m_Sites[i].name + L" [V] " + std::to_wstring(static_cast<int>(m_Sites[i].stock)),
+                       {.85f, .78f, .56f, 1},
+                       14 * m_Zoom);
+                const auto& site = m_Sites[i];
+                const float fullness = site.capacity > 0 ? site.stock / site.capacity : 0;
+                const Color colors[] = {{.82f, .69f, .32f, 1}, {.60f, .72f, .39f, 1}, {.49f, .73f, .72f, 1}};
+                r.Rect(
+                    p.x - 25 * m_Zoom, p.y + 20 * m_Zoom, 50 * m_Zoom, 3 * m_Zoom, {.13f, .17f, .14f, .9f});
+                r.Rect(p.x - 25 * m_Zoom,
+                       p.y + 20 * m_Zoom,
+                       50 * m_Zoom * (std::clamp)(fullness, 0.f, 1.f),
+                       3 * m_Zoom,
+                       colors[site.kind]);
+            });
     }
 }
 
@@ -333,7 +493,7 @@ void World::DrawSocietyUI(Renderer& r) const
     {
         panel(819, 188, 265, 108);
         text(832, 201, selected->name + L" · " + JobName(selected->profession), gold, 17);
-    text(832, 229, selected->alive ? GoalName(selected->goal) : L"쓰러짐", paper);
+        text(832, 229, selected->alive ? GoalName(selected->goal) : L"쓰러짐", paper);
         text(832, 259, L"Tab 대상 변경 · 가까이서 E", muted, 13);
     }
     panel(16, 655, 1068, 69);
