@@ -87,6 +87,97 @@ void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& tr
     }
 }
 
+void World::DrawNpcWork(Renderer& r, const SocietyNpc& npc, const ActorTransform& transform) const
+{
+    if (!npc.IsWorking(m_SocietyTime))
+    {
+        return;
+    }
+    const Point2 origin = Project(transform.x, transform.y, transform.height, r);
+    const float scale = m_Zoom * transform.scale;
+    const float elapsed = static_cast<float>(m_SocietyTime - (npc.workUntil - 4.5));
+    const float phase = elapsed * 7.f + npc.id * .7f;
+    auto point = [&](float x, float y) -> Point2
+    {
+        return {origin.x + x * scale, origin.y + y * scale};
+    };
+    Color color{1.4f, 1.05f, .35f, 1};
+    if (npc.workGoal == NpcGoal::Study || npc.workGoal == NpcGoal::Teach)
+    {
+        color = {.5f, 1.2f, 1.5f, 1};
+        const float lift = std::sin(phase) * 2;
+        r.Quad(point(8, -32 + lift),
+               point(17, -29 + lift),
+               point(17, -16 + lift),
+               point(8, -19 + lift),
+               {.85f, .83f, .65f, 1});
+        r.Quad(point(17, -29 + lift),
+               point(26, -33 + lift),
+               point(26, -20 + lift),
+               point(17, -16 + lift),
+               {.98f, .96f, .8f, 1});
+    }
+    else if (npc.workGoal == NpcGoal::Hunt)
+    {
+        color = {1.25f, .65f, .35f, 1};
+        r.Quad(point(10, -40), point(24, -29), point(21, -29), point(9, -38), {.65f, .43f, .23f, 1});
+        r.Quad(point(21, -29), point(24, -29), point(10, -18), point(9, -20), {.65f, .43f, .23f, 1});
+        r.Rect(origin.x + 9 * scale, origin.y - 39 * scale, scale, 21 * scale, {.9f, .87f, .7f, 1});
+        const float flight = std::fmod(elapsed * 1.5f, 1.f) * 15;
+        r.Rect(origin.x + (8 + flight) * scale, origin.y - 30 * scale, 16 * scale, scale, color);
+        r.Triangle(point(24 + flight, -32), point(28 + flight, -30), point(24 + flight, -28), color);
+    }
+    else if (npc.workGoal == NpcGoal::Process)
+    {
+        const float lift = std::sin(phase) * 6;
+        r.Rect(origin.x + 10 * scale,
+               origin.y + (-22 + lift) * scale,
+               5 * scale,
+               8 * scale,
+               {.45f, .29f, .17f, 1});
+        r.Quad(point(10, -22 + lift),
+               point(10, -37 + lift),
+               point(17, -33 + lift),
+               point(15, -22 + lift),
+               {.85f, .87f, .83f, 1});
+    }
+    else if (npc.workGoal == NpcGoal::Farm || npc.workGoal == NpcGoal::Maintain)
+    {
+        const float swing = std::sin(phase);
+        const float tipX = 18 + swing * 9;
+        const float tipY = -30 - std::cos(phase) * 11;
+        r.Quad(point(8, -16),
+               point(11, -15),
+               point(tipX + 2, tipY),
+               point(tipX - 1, tipY),
+               {.65f, .43f, .23f, 1});
+        r.Quad(point(tipX - 5, tipY - 3),
+               point(tipX + 6, tipY - 3),
+               point(tipX + 6, tipY + 2),
+               point(tipX - 5, tipY + 2),
+               {.85f, .87f, .83f, 1});
+        if (npc.workGoal == NpcGoal::Farm)
+        {
+            color = {.85f, .68f, .32f, 1};
+        }
+    }
+    else
+    {
+        const float lift = std::sin(phase) * 4;
+        r.Ellipse(point(18, -25 + lift), 5 * scale, 6 * scale, color);
+        r.Ellipse(point(18, -25 + lift), 2 * scale, 3 * scale, {.6f, .39f, .12f, 1});
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+        const float progress = std::fmod(elapsed * 1.25f + i * .25f + npc.id * .13f, 1.f);
+        const float x = 17 + (i - 1.5f) * 7 + std::sin(phase + i) * 2;
+        const float y = -12 - progress * 30;
+        Color particle = color;
+        particle.a = (1 - progress) * .85f;
+        r.Ellipse(point(x, y), (2 - progress) * scale, (2 - progress) * scale, particle);
+    }
+}
+
 void World::SyncSocietyScene(Renderer& renderer)
 {
     SyncVillageScene(renderer);
@@ -120,6 +211,20 @@ void World::SyncSocietyScene(Renderer& renderer)
                    {
                        r.Ellipse(Project(at.x, at.y, 0, r), 12 * m_Zoom, 5 * m_Zoom, {.02f, .03f, .04f, .4f});
                    });
+        if (npc.IsWorking(m_SocietyTime))
+        {
+            PlaceActor(name + "/work",
+                       name,
+                       ActorLayer::Marker,
+                       {},
+                       [this, id](Renderer& r, const ActorTransform& at, float)
+                       {
+                           if (const auto* person = Npc(id))
+                           {
+                               DrawNpcWork(r, *person, at);
+                           }
+                       });
+        }
         PlaceActor(name + "/label",
                    name,
                    ActorLayer::Marker,
@@ -152,9 +257,14 @@ void World::SyncSocietyScene(Renderer& renderer)
                        r.Text(label.x - 24 * m_Zoom, label.y, caption, ink, 13 * m_Zoom);
                        if (selected && person->alive)
                        {
+                           const wchar_t* activity =
+                               person->IsWorking(m_SocietyTime)
+                                   ? L" · 작업 중"
+                                   : (person->animationMoving ? L" · 이동 중" : L" · 대기 중");
                            r.Text(label.x - 40 * m_Zoom,
                                   label.y - 18 * m_Zoom,
-                                  std::wstring(JobName(person->profession)) + L" · " + GoalName(person->goal),
+                                  std::wstring(JobName(person->profession)) + L" · " +
+                                      GoalName(person->goal) + activity,
                                   ink,
                                   12 * m_Zoom);
                            r.Rect(label.x - 22 * m_Zoom,

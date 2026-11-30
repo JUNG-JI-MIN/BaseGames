@@ -99,9 +99,11 @@ void World::OfferVillageGoals(SocietyNpc& npc,
     offer(NpcGoal::Patrol, 60 + npc.personality.loyalty * 15, stop.first, stop.second, 0);
     if (home.maintenance < 70 && home.goods > 0)
     {
+        int repair = -1;
+        double best = 1e30;
         for (size_t i = 0; i < m_Houses.size(); ++i)
         {
-            const int index = static_cast<int>((npc.patrolCursor + i) % m_Houses.size());
+            const int index = static_cast<int>(i);
             const auto& dwelling = m_Houses[index];
             if (dwelling.town != npc.home || dwelling.owner == 0)
             {
@@ -114,10 +116,32 @@ void World::OfferVillageGoals(SocietyNpc& npc,
             {
                 continue;
             }
-            npc.repairCorner = index;
-            // Work beside the blocking house, on the clear side facing the town centre.
+            int workers = 0;
+            for (const auto& other : m_Npcs)
+            {
+                if (other.alive && other.id != npc.id && other.goal == NpcGoal::Maintain &&
+                    other.repairCorner == index)
+                {
+                    ++workers;
+                }
+            }
+            double score = std::hypot(npc.x - dwelling.doorX, npc.y - dwelling.doorY) + workers * 8;
+            score += static_cast<double>(Hash(npc.id, index) % 11) * .5;
+            if (npc.goal == NpcGoal::Maintain && npc.repairCorner == index)
+            {
+                score -= 4;
+            }
+            if (score < best)
+            {
+                best = score;
+                repair = index;
+            }
+        }
+        if (repair >= 0)
+        {
+            npc.repairCorner = repair;
+            const auto& dwelling = m_Houses[repair];
             offer(NpcGoal::Maintain, 95, dwelling.doorX, dwelling.doorY, 0);
-            break;
         }
     }
 }
@@ -214,7 +238,8 @@ void World::UpdateVillageLife(float seconds)
 
 SocietyNpc* World::SupplierFor(const SocietyNpc& merchant)
 {
-    std::vector<SocietyNpc*> suppliers;
+    SocietyNpc* best = nullptr;
+    double bestScore = -1e30;
     for (auto& supplier : m_Npcs)
     {
         if (!supplier.alive || supplier.retired || supplier.home != merchant.home)
@@ -225,10 +250,45 @@ SocietyNpc* World::SupplierFor(const SocietyNpc& merchant)
              m_Farms[supplier.farm].phase != CropPhase::Planned) ||
             supplier.profession == Profession::Hunter)
         {
-            suppliers.push_back(&supplier);
+            const auto location = supplier.farm >= 0
+                                      ? std::make_pair(m_Farms[supplier.farm].x, m_Farms[supplier.farm].y)
+                                      : Workplace(merchant.home, Profession::Hunter);
+            const int food =
+                supplier.farm >= 0 ? m_Farms[supplier.farm].storedFood : (std::max)(0, supplier.food - 2);
+            const int goods = supplier.unprocessedGoods == 0 ? supplier.goods : 0;
+            const int available = food + goods;
+            const auto relationship = supplier.relations.find(merchant.id);
+            if (supplier.threatTime > 0 || supplier.goal == NpcGoal::Flee || supplier.goal == NpcGoal::Raid ||
+                (relationship != supplier.relations.end() && relationship->second.grievance > 20))
+            {
+                continue;
+            }
+            const bool present = std::hypot(supplier.x - location.first, supplier.y - location.second) < 2;
+            int visitors = 0;
+            for (const auto& other : m_Npcs)
+            {
+                if (other.alive && other.id != merchant.id && other.goal == NpcGoal::Procure &&
+                    other.target == supplier.id)
+                {
+                    ++visitors;
+                }
+            }
+            double score = (available > 0 ? 40.0 : 0.0) + (present ? 15.0 : 0.0) +
+                           (std::min)(6, available) * 2 - visitors * 8 -
+                           std::hypot(merchant.x - location.first, merchant.y - location.second) * .5;
+            score += static_cast<double>(Hash(merchant.id, supplier.id + merchant.supplierCursor) % 11);
+            if (merchant.goal == NpcGoal::Procure && merchant.target == supplier.id)
+            {
+                score += 12;
+            }
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = &supplier;
+            }
         }
     }
-    return suppliers.empty() ? nullptr : suppliers[merchant.supplierCursor % suppliers.size()];
+    return best;
 }
 
 void World::WorkFarm(SocietyNpc& npc)
@@ -248,6 +308,7 @@ void World::WorkFarm(SocietyNpc& npc)
         npc.returningToMarket = true;
         npc.destinationTown = npc.home;
         npc.decisionIn = 0;
+        MarkNpcWork(npc);
         SocietyEvent(
             "farm_load", npc.id, 0, npc.name + L"이(가) 남은 수확물을 직접 시장으로 운반한다.", npc.x, npc.y);
         return;
@@ -307,6 +368,7 @@ void World::WorkFarm(SocietyNpc& npc)
         npc.emotion = L"싹을 돌보는 인내";
     }
     npc.fatigue = (std::min)(100.f, npc.fatigue + 2);
+    MarkNpcWork(npc);
     npc.strength += .06f * npc.learning[0];
     npc.agility += .03f * npc.learning[2];
 }
@@ -370,6 +432,7 @@ void World::TradeAtProducer(SocietyNpc& merchant)
         merchant.food += amount;
     }
     merchant.gold -= price * amount;
+    MarkNpcWork(merchant);
     supplier->gold += price * amount;
     merchant.relations[supplier->id].trust += 1;
     supplier->relations[merchant.id].trust += 1;
@@ -458,6 +521,10 @@ void World::SupplyMarket(SocietyNpc& npc)
                      npc.y);
     }
     npc.returningToMarket = npc.food > 3 || npc.goods > 0;
+    if (traded)
+    {
+        MarkNpcWork(npc);
+    }
     npc.unprocessedGoods = (std::min)(npc.unprocessedGoods, npc.goods);
     if (traded && npc.assignmentHunted && npc.assignmentTown == npc.destinationTown && npc.goods == 0)
     {
@@ -513,6 +580,7 @@ bool World::ExecuteVillageActivity(SocietyNpc& npc)
         }
         if (npc.unprocessedGoods > 0)
         {
+            MarkNpcWork(npc);
             npc.unprocessedGoods = 0;
             npc.lodgeWait = 0;
             npc.emotion = L"손질한 전리품으로 생활을 이어갈 기대";
@@ -542,6 +610,7 @@ bool World::ExecuteVillageActivity(SocietyNpc& npc)
             return true;
         }
         --npc.knowledgeCargo;
+        MarkNpcWork(npc);
         const bool material = town.goods > 0;
         if (material)
         {
@@ -588,6 +657,7 @@ bool World::ExecuteVillageActivity(SocietyNpc& npc)
             return true;
         }
         --town.goods;
+        MarkNpcWork(npc);
         town.maintenance = (std::min)(100.f, town.maintenance + 15);
         ++town.repairCount;
         state.repaired = true;

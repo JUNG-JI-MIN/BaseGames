@@ -119,6 +119,8 @@ struct SocietyNpc
     int wood = 0, stone = 0;
     float hitFlash = 0;
     float decisionIn = 0, actionIn = 0, goalAge = 0, conversation = 0, pathIn = 0;
+    double workUntil = 0;
+    NpcGoal workGoal = NpcGoal::Rest;
     float coarseTime = 0, recovery = 0, threatTime = 0;
     float retreatTime = 0;
     int threat = 0, failures = 0, attackVictim = 0;
@@ -133,6 +135,12 @@ struct SocietyNpc
     std::deque<LifeEvent> life;
     std::vector<std::pair<double, double>> route;
     size_t waypoint = 0;
+
+    bool IsWorking(double time) const
+    {
+        return alive && !animationMoving && conversation <= 0 && threatTime <= 0 && goal == workGoal &&
+               time < workUntil;
+    }
 
     float HealthCapacity() const
     {

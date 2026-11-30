@@ -191,12 +191,23 @@ void World::InitializeSociety()
         const auto random = Hash(i, 994);
         npc.personality.curiosity = .25f + (random % 60) / 100.f;
         npc.personality.caution = .25f + ((random >> 8) % 60) / 100.f;
-        npc.decisionIn = localIndex * .12f + townIndex * .4f;
+        const auto routine = Hash(npc.id, 1731);
+        npc.hunger = 10.f + static_cast<float>(routine % 35);
+        npc.fatigue = 5.f + static_cast<float>((routine >> 8) % 81);
+        npc.food = 2 + static_cast<int>((routine >> 16) % 4);
+        npc.patrolCursor = static_cast<unsigned int>((routine >> 24) % 31);
+        npc.supplierCursor = static_cast<unsigned int>((routine >> 32) % 31);
+        npc.decisionIn = .2f + static_cast<float>((routine >> 40) % 65) * .1f;
+        npc.actionIn = static_cast<float>((routine >> 48) % 40) * .1f;
         if (npc.profession == Profession::Merchant)
         {
             npc.gold = 48;
-            npc.food = 7;
+            npc.food = 2 + static_cast<int>((routine >> 16) % 6);
             npc.personality.greed = .8f;
+        }
+        if (npc.profession == Profession::Hunter && routine % 3 == 0)
+        {
+            npc.goods = npc.unprocessedGoods = 1;
         }
         if (npc.profession == Profession::Farmer)
         {
@@ -213,6 +224,7 @@ void World::InitializeSociety()
         if (npc.profession == Profession::Scholar)
         {
             npc.personality.curiosity = .95f;
+            npc.knowledgeCargo = static_cast<int>((routine >> 16) % 4);
         }
         if (npc.profession == Profession::Bandit)
         {
@@ -369,6 +381,30 @@ void World::DecideNpc(SocietyNpc& npc)
         {
             return;
         }
+        const bool routine = goal == NpcGoal::Rest || goal == NpcGoal::Farm || goal == NpcGoal::Hunt ||
+                             goal == NpcGoal::Study || goal == NpcGoal::Patrol || goal == NpcGoal::Procure;
+        if (routine && score < 100)
+        {
+            // Stable preferences and slowly changing interests keep decisions coherent between updates.
+            const auto preference = Hash(npc.id, 211 + static_cast<int>(goal));
+            const auto interest =
+                Hash(npc.id, 317 + static_cast<int>(goal) * 97 + static_cast<Coord>(m_SocietyTime / 30));
+            score += static_cast<float>(preference % 17) - 8.f;
+            score += static_cast<float>(interest % 7) - 3.f;
+            const double travel = std::hypot(x - npc.x, y - npc.y) / (1.2 + npc.agility * .025);
+            score -= static_cast<float>((std::min)(12.0, travel * (.2 + npc.personality.caution * .2)));
+            int crowd = 0;
+            for (const auto& other : m_Npcs)
+            {
+                if (other.alive && other.id != npc.id && std::hypot(other.x - x, other.y - y) < 2 &&
+                    std::hypot(other.x - npc.x, other.y - npc.y) < 8 &&
+                    ClearShot(npc.x, npc.y, other.x, other.y))
+                {
+                    ++crowd;
+                }
+            }
+            score -= (std::min)(8, crowd * 2);
+        }
         if (goal == npc.goal && npc.goalAge < 8)
         {
             score += 12;
@@ -392,20 +428,40 @@ void World::DecideNpc(SocietyNpc& npc)
                                          (npc.fatigue >= 85 ? 60.f : 0.f);
     offer(NpcGoal::Rest, restPriority, rest.first, rest.second);
     const int farm = ActivitySite(npc, 0);
+    const auto& hunting = m_Sites[ActivitySite(npc, 1)];
+    const auto& ruins = m_Sites[ActivitySite(npc, 2)];
+    float farmPriority = (npc.profession == Profession::Farmer ? 58.f : 5.f) + (npc.food < 2 ? 60.f : 0.f) +
+                         (npc.food == 0 && npc.hunger > 60 ? 60.f : 0.f) - npc.food * 2.f;
+    if (npc.farm >= 0)
+    {
+        const auto& plot = m_Farms[npc.farm];
+        if (plot.phase == CropPhase::Ripe)
+        {
+            farmPriority += 25;
+        }
+        else if (plot.phase == CropPhase::Sown || plot.phase == CropPhase::Growing)
+        {
+            farmPriority -= plot.care * 35;
+        }
+    }
+    else if (m_Sites[farm].stock < 1)
+    {
+        farmPriority -= 80;
+    }
     offer(NpcGoal::Farm,
-          (npc.profession == Profession::Farmer ? 58.f : 5.f) + (npc.food < 2 ? 60.f : 0.f) +
-              (npc.food == 0 && npc.hunger > 60 ? 60.f : 0.f) - npc.food * 2.f,
+          farmPriority,
           npc.farm >= 0 ? m_Farms[npc.farm].x : m_Sites[farm].x,
           npc.farm >= 0 ? m_Farms[npc.farm].y : m_Sites[farm].y);
     offer(NpcGoal::Hunt,
           (npc.profession == Profession::Hunter || npc.profession == Profession::Bandit ? 58.f : 10.f) +
-              npc.personality.aggression * 10 - npc.fatigue * .3f,
-          m_Sites[ActivitySite(npc, 1)].x,
-          m_Sites[ActivitySite(npc, 1)].y);
+              npc.personality.aggression * 10 - npc.fatigue * .3f - (hunting.stock < 1 ? 80.f : 0.f),
+          hunting.x,
+          hunting.y);
     offer(NpcGoal::Study,
-          (npc.profession == Profession::Scholar ? 55.f : 0.f) + npc.personality.curiosity * 20,
-          m_Sites[ActivitySite(npc, 2)].x,
-          m_Sites[ActivitySite(npc, 2)].y);
+          (npc.profession == Profession::Scholar ? 55.f : 0.f) + npc.personality.curiosity * 20 -
+              (ruins.stock < 1 ? 80.f : 0.f),
+          ruins.x,
+          ruins.y);
     const auto market = Workplace(npc.home, Profession::Merchant);
     if (npc.profession != Profession::Merchant && npc.profession != Profession::Hunter)
     {
@@ -560,10 +616,29 @@ void World::DecideNpc(SocietyNpc& npc)
             offer(NpcGoal::Flee, 210, rest.first, rest.second);
         }
     }
+    if (chosen == NpcGoal::Farm || chosen == NpcGoal::Hunt || chosen == NpcGoal::Study ||
+        chosen == NpcGoal::Procure || chosen == NpcGoal::Supply || chosen == NpcGoal::Process ||
+        chosen == NpcGoal::Teach || chosen == NpcGoal::Trade)
+    {
+        const int first = static_cast<int>(Hash(npc.id, 641 + static_cast<int>(chosen)) % 8);
+        for (int i = 0; i < 8; ++i)
+        {
+            const double angle = ((first + i) % 8) * .785398163;
+            const double x = goalX + std::cos(angle) * .65;
+            const double y = goalY + std::sin(angle) * .65;
+            if (CanStand(x, y) && ClearShot(goalX, goalY, x, y))
+            {
+                goalX = x;
+                goalY = y;
+                break;
+            }
+        }
+    }
     if (chosen != npc.goal || target != npc.target)
     {
         SocietyEvent("goal", npc.id, target, npc.name + L": " + GoalName(chosen), npc.x, npc.y);
         npc.goalAge = 0;
+        npc.workUntil = 0;
         npc.attackVictim = 0;
         npc.supplierWait = 0;
         npc.route.clear();
@@ -585,7 +660,7 @@ void World::DecideNpc(SocietyNpc& npc)
     npc.target = target;
     npc.destinationX = goalX;
     npc.destinationY = goalY;
-    npc.decisionIn = 3 + (npc.id % 4) * .4f;
+    npc.decisionIn = 2.5f + static_cast<float>(Hash(npc.id, static_cast<Coord>(m_SocietyTime)) % 25) * .1f;
 }
 
 bool World::MoveNpc(SocietyNpc& npc, float seconds)
@@ -658,6 +733,7 @@ bool World::MoveNpc(SocietyNpc& npc, float seconds)
     npc.animationMoving = std::hypot(dx, dy) > 1.e-5;
     if (npc.animationMoving)
     {
+        npc.workUntil = 0;
         npc.animationFacing = static_cast<float>(std::round(std::atan2(dx, -dy) / .785398163) * .785398163);
     }
     return std::hypot(npc.destinationX - npc.x, npc.destinationY - npc.y) < .45;
@@ -727,6 +803,12 @@ void World::NpcDied(SocietyNpc& npc, int killer)
                                            : L"이(가) 사망했다. 소지품이 승자에게 이전되었다."),
                  npc.x,
                  npc.y);
+}
+
+void World::MarkNpcWork(SocietyNpc& npc)
+{
+    npc.workGoal = npc.goal;
+    npc.workUntil = m_SocietyTime + 4.5;
 }
 
 void World::StepNpc(SocietyNpc& npc, float seconds)
@@ -976,6 +1058,7 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
             return;
         }
         --m_Sites[site].stock;
+        MarkNpcWork(npc);
         npc.fatigue = (std::min)(100.f, npc.fatigue + 5);
         if (npc.goal == NpcGoal::Study)
         {
@@ -1071,6 +1154,7 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
         }
         if (traded)
         {
+            MarkNpcWork(npc);
             npc.intelligence += .1f * npc.learning[1];
             SocietyEvent("market", npc.id, 0, npc.name + L"이(가) 마을 시장에서 거래했다.", npc.x, npc.y);
         }

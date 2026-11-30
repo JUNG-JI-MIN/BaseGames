@@ -99,6 +99,7 @@ private:
     void ReleaseMigration(SocietyNpc& npc);
     void UpdateSociety(float seconds);
     void StepNpc(SocietyNpc& npc, float seconds);
+    void MarkNpcWork(SocietyNpc& npc);
     void DecideNpc(SocietyNpc& npc);
     void EnsureFarm(SocietyNpc& npc);
     void UpdateVillageLife(float seconds);
@@ -134,6 +135,7 @@ private:
     void DrawSocietyUI(Renderer& renderer) const;
     void SyncSocietyScene(Renderer& renderer);
     void DrawNpc(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
+    void DrawNpcWork(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
     static const wchar_t* JobName(Profession job);
     static const wchar_t* GoalName(NpcGoal goal);
     std::vector<SocietyNpc> m_Npcs;

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <queue>
+#include <tuple>
 
 bool World::BuildNpcRoute(SocietyNpc& npc)
 {
@@ -56,7 +57,7 @@ bool World::BuildNpcRoute(SocietyNpc& npc)
         const Key start(static_cast<Coord>(std::floor(x)), static_cast<Coord>(std::floor(y)));
         const Key goal(static_cast<Coord>(std::floor(stop.first)),
                        static_cast<Coord>(std::floor(stop.second)));
-        using Search = std::pair<double, Key>;
+        using Search = std::tuple<double, std::uint64_t, Key>;
         std::priority_queue<Search, std::vector<Search>, std::greater<Search>> open;
         std::map<Key, Key> previous;
         std::map<Key, int> cost;
@@ -66,15 +67,19 @@ bool World::BuildNpcRoute(SocietyNpc& npc)
         };
         previous[start] = start;
         cost[start] = 0;
-        open.push({heuristic(start), start});
+        auto tieBreak = [&](const Key& at)
+        {
+            return Hash(at.first + npc.id * 31, at.second + npc.id * 17);
+        };
+        open.push({heuristic(start), tieBreak(start), start});
         const int offsets[][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         bool reached = false;
         while (!open.empty() && previous.size() < 2048)
         {
             const Search current = open.top();
             open.pop();
-            const Key at = current.second;
-            if (current.first > cost.at(at) + heuristic(at))
+            const Key at = std::get<2>(current);
+            if (std::get<0>(current) > cost.at(at) + heuristic(at))
             {
                 continue;
             }
@@ -102,7 +107,7 @@ bool World::BuildNpcRoute(SocietyNpc& npc)
                 }
                 cost[next] = nextCost;
                 previous[next] = at;
-                open.push({nextCost + heuristic(next), next});
+                open.push({nextCost + heuristic(next), tieBreak(next), next});
             }
         }
         visited += previous.size();
