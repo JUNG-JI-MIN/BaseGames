@@ -70,7 +70,13 @@ void Renderer::InitializeBatch()
                            GL_INT,
                            sizeof(TriangleInstance),
                            reinterpret_cast<void*>(offsetof(TriangleInstance, firstVertex)));
-    for (GLuint attribute = 0; attribute < 4; ++attribute)
+    glVertexAttribPointer(4,
+                          1,
+                          GL_FLOAT,
+                          GL_FALSE,
+                          sizeof(TriangleInstance),
+                          reinterpret_cast<void*>(offsetof(TriangleInstance, receiveEnvironment)));
+    for (GLuint attribute = 0; attribute < 5; ++attribute)
     {
         glEnableVertexAttribArray(attribute);
         glVertexAttribDivisor(attribute, 1);
@@ -112,6 +118,16 @@ void Renderer::Flush(const char* reason)
     glUseProgram(m_Program);
     glUniform1i(m_Linearize, PostProcessingActive() && !m_Overlay ? 1 : 0);
     glUniform2f(m_Viewport, static_cast<float>(m_Width), static_cast<float>(m_Height));
+    glUniform1i(m_WorldPass, m_Overlay ? 0 : 1);
+    glUniform3f(m_WorldLightUniform, m_WorldLight.r, m_WorldLight.g, m_WorldLight.b);
+    glUniform3f(m_FogColorUniform, m_FogColor.r, m_FogColor.g, m_FogColor.b);
+    glUniform1f(m_FogDensityUniform, m_FogDensity);
+    glUniform4fv(m_FogTransformUniform, 1, m_FogTransform.data());
+    glUniform1i(m_LightCountUniform, static_cast<GLint>(m_WorldLights.size()));
+    if (!m_WorldLights.empty())
+    {
+        glUniform4fv(m_LightsUniform, static_cast<GLsizei>(m_WorldLights.size()), m_WorldLights[0].data());
+    }
     glActiveTexture(GL_TEXTURE2);
     glBindTexture(GL_TEXTURE_BUFFER, m_AtlasTexture);
     glBindVertexArray(m_VAO);
@@ -139,7 +155,8 @@ void Renderer::Flush(const char* reason)
     }
 }
 
-void Renderer::QueueMesh(const CachedMesh& mesh, Point2 origin, Point2 axisX, Point2 axisY, Color tint)
+void Renderer::QueueMesh(
+    const CachedMesh& mesh, Point2 origin, Point2 axisX, Point2 axisY, Color tint, bool receiveEnvironment)
 {
     for (GLsizei vertex = 0; vertex < mesh.count; vertex += 3)
     {
@@ -147,8 +164,15 @@ void Renderer::QueueMesh(const CachedMesh& mesh, Point2 origin, Point2 axisX, Po
         {
             Flush("instance_limit");
         }
-        m_Instances.push_back(
-            {axisX.x, axisX.y, axisY.x, axisY.y, origin.x, origin.y, tint, mesh.first + vertex});
+        m_Instances.push_back({axisX.x,
+                               axisX.y,
+                               axisY.x,
+                               axisY.y,
+                               origin.x,
+                               origin.y,
+                               tint,
+                               mesh.first + vertex,
+                               receiveEnvironment ? 1.f : 0.f});
     }
 }
 
@@ -279,8 +303,12 @@ Renderer::CachedMesh& Renderer::GetMesh(const std::string& key, const std::funct
     return m_MeshCache.emplace(key, mesh).first->second;
 }
 
-void Renderer::DrawCachedMesh(
-    const std::string& key, Point2 origin, float scale, const std::function<void()>& builder, Color tint)
+void Renderer::DrawCachedMesh(const std::string& key,
+                              Point2 origin,
+                              float scale,
+                              const std::function<void()>& builder,
+                              Color tint,
+                              bool receiveEnvironment)
 {
     if (m_Capture)
     {
@@ -292,5 +320,5 @@ void Renderer::DrawCachedMesh(
     }
     const auto& mesh = GetMesh(key, builder);
     ++m_Stats.meshSubmissions;
-    QueueMesh(mesh, origin, {scale, 0}, {0, scale}, tint);
+    QueueMesh(mesh, origin, {scale, 0}, {0, scale}, tint, receiveEnvironment);
 }

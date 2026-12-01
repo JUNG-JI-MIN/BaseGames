@@ -469,13 +469,14 @@ void World::DrawSocietyUI(Renderer& r) const
     }
     panel(819, 16, 265, 158);
     const int town = TownAt(m_PlayerX, m_PlayerY);
+    const int worldMinutes = static_cast<int>(r.WorldHour() * 60) % (24 * 60);
+    const int hour = worldMinutes / 60, minute = worldMinutes % 60;
+    const wchar_t* periods[] = {L"밤", L"새벽", L"낮", L"낮", L"해질녘", L"밤"};
+    std::wostringstream clock;
+    clock << periods[hour / 4] << L" " << std::setfill(L'0') << std::setw(2) << hour << L":" << std::setw(2)
+          << minute;
     text(832, 28, town >= 0 ? m_Towns[town].name : L"변경의 황야", gold, 19);
-    text(832,
-         58,
-         L"좌표 " + number(m_PlayerX) + L", " + number(m_PlayerY) + L"  시간 " + number(m_SocietyTime / 60) +
-             L"분",
-         muted,
-         14);
+    text(832, 58, clock.str() + L" · 좌표 " + number(m_PlayerX) + L", " + number(m_PlayerY), muted, 14);
     text(832,
          84,
          m_PK ? L"PK 켜짐 · F 주민 공격" : L"PK 꺼짐 · K 전환",

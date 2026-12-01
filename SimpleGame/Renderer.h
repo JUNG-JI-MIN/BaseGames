@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <deque>
 #include <memory>
+#include <array>
 #include "PerformanceLog.h"
 #include "Dependencies/GLEW/include/GL/glew.h"
 
@@ -41,6 +42,13 @@ public:
     void BeginFrame();
     void BeginOverlay();
     void EndFrame();
+    void SetEnvironment(double seconds, double cameraX, double cameraY, float zoom);
+    void AddWorldLight(Point2 center, float radius, float strength = 1.f);
+
+    float WorldHour() const
+    {
+        return m_WorldHour;
+    }
 
     // Actual draw submissions since BeginFrame, including postprocessing and UI.
     std::uint64_t FrameDrawCalls() const
@@ -95,7 +103,8 @@ public:
                         Point2 origin,
                         float scale,
                         const std::function<void()>& builder,
-                        Color tint = {1, 1, 1, 1});
+                        Color tint = {1, 1, 1, 1},
+                        bool receiveEnvironment = true);
     float Text(
         float x, float y, const std::wstring& text, Color color, float size = 18.f, float maxWidth = 10000.f);
     void DrawSolidRect(float x, float y, float z, float size, float r, float g, float b, float a);
@@ -127,6 +136,13 @@ private:
     RenderFrameStats m_Stats;
     GLuint m_Program = 0, m_VBO = 0, m_VAO = 0;
     GLint m_Viewport = -1;
+    GLint m_WorldPass = -1, m_WorldLightUniform = -1, m_FogColorUniform = -1;
+    GLint m_FogDensityUniform = -1, m_FogTransformUniform = -1;
+    GLint m_LightCountUniform = -1, m_LightsUniform = -1;
+    Color m_WorldLight{1, 1, 1, 1}, m_FogColor{.46f, .46f, .38f, 1};
+    float m_WorldHour = 8.f, m_FogDensity = 0;
+    std::array<float, 4> m_FogTransform{0, 0, 1, 0};
+    std::vector<std::array<float, 4>> m_WorldLights;
     int m_Width = 1, m_Height = 1;
 
     // One GPU instance per triangle. Different meshes retain exact painter order in one batch.
@@ -135,6 +151,7 @@ private:
         float xx, xy, yx, yy, x, y;
         Color tint;
         GLint firstVertex;
+        float receiveEnvironment;
     };
 
     std::vector<TriangleInstance> m_Instances;
@@ -161,7 +178,12 @@ private:
     GLint AllocateMesh(GLsizei count);
     void FreeMesh(const CachedMesh& mesh);
     CachedMesh& GetMesh(const std::string& key, const std::function<void()>& builder);
-    void QueueMesh(const CachedMesh& mesh, Point2 origin, Point2 axisX, Point2 axisY, Color tint);
+    void QueueMesh(const CachedMesh& mesh,
+                   Point2 origin,
+                   Point2 axisX,
+                   Point2 axisY,
+                   Color tint,
+                   bool receiveEnvironment = true);
     bool LoadMesh(const std::string& key, std::vector<Vertex>& geometry);
     void SaveMesh(const std::string& key, const std::vector<Vertex>& geometry);
     std::filesystem::path MeshPath(const std::string& key) const;

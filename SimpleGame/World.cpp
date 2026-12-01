@@ -49,8 +49,8 @@ int World::BoundaryTown(Coord x, Coord y) const
 Color World::TownTint(int town) const
 {
     const float morality = m_Towns[town].architectureMorality;
-    return morality > 25 ? Color{1.f, .96f, .76f, 1} :
-           (morality < -25 ? Color{.80f, .48f, .57f, 1} : Color{.72f, .85f, 1.f, 1});
+    return morality > 25 ? Color{.96f, .89f, .73f, 1}
+                         : (morality < -25 ? Color{.79f, .66f, .56f, 1} : Color{.79f, .83f, .79f, 1});
 }
 
 int World::TownTechnology(int town) const
@@ -542,6 +542,7 @@ void World::BuildProp(Renderer& r,
 void World::Draw(Renderer& renderer, float time)
 {
     const auto start = std::chrono::steady_clock::now();
+    renderer.SetEnvironment(m_SocietyTime, m_CameraX, m_CameraY, m_Zoom);
     SyncScene(renderer);
     const auto synchronized = std::chrono::steady_clock::now();
     m_Scene.Draw(renderer, time);
