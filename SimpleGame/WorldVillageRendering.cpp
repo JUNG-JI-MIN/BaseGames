@@ -352,6 +352,10 @@ void World::SyncVillageScene(Renderer& renderer)
             }
             const std::string name =
                 "world/village-life/workplace/" + std::to_string(town) + "/" + std::to_string(job);
+            if (job == 3)
+            {
+                renderer.AddWorldLight({p.x + 42 * m_Zoom, p.y - 12 * m_Zoom}, 100 * m_Zoom, .85f);
+            }
             PlaceActor(
                 name,
                 "world/village-life",

@@ -138,6 +138,14 @@ Renderer::Renderer(int width, int height)
     }
     m_Viewport = glGetUniformLocation(m_Program, "u_Viewport");
     m_Linearize = glGetUniformLocation(m_Program, "u_Linearize");
+    m_WorldPass = glGetUniformLocation(m_Program, "u_WorldPass");
+    m_WorldLightUniform = glGetUniformLocation(m_Program, "u_WorldLight");
+    m_FogColorUniform = glGetUniformLocation(m_Program, "u_FogColor");
+    m_FogDensityUniform = glGetUniformLocation(m_Program, "u_FogDensity");
+    m_FogTransformUniform = glGetUniformLocation(m_Program, "u_FogTransform");
+    m_LightCountUniform = glGetUniformLocation(m_Program, "u_LightCount");
+    m_LightsUniform = glGetUniformLocation(m_Program, "u_Lights[0]");
+    m_WorldLights.reserve(12);
     InitializeBatch();
     InitializeDiskCache();
     auto& log = PerformanceLog::Get();
@@ -200,6 +208,7 @@ void Renderer::BeginFrame()
     m_Stats = {};
     m_Stats.frame = m_Frame;
     m_Instances.clear();
+    m_WorldLights.clear();
     m_Overlay = false;
     glBindFramebuffer(GL_FRAMEBUFFER, PostProcessingActive() ? m_SceneFBO : 0);
     glViewport(0, 0, m_Width, m_Height);
@@ -229,6 +238,43 @@ void Renderer::EndFrame()
     Flush();
     m_Stats.residentMeshes = m_MeshCache.size();
     m_Stats.residentBytes = m_MeshBytes;
+}
+
+void Renderer::SetEnvironment(double seconds, double cameraX, double cameraY, float zoom)
+{
+    // Start at 08:00. One full day takes twelve real minutes and persists across player lives.
+    constexpr double daySeconds = 720.0;
+    constexpr double tau = 6.283185307179586;
+    m_WorldHour = static_cast<float>(std::fmod(seconds / daySeconds * 24.0 + 8.0, 24.0));
+    const float sun = std::sin((m_WorldHour - 6.f) * static_cast<float>(tau / 24.0));
+    const float blend = (std::clamp)((sun + .18f) / .50f, 0.f, 1.f);
+    const float daylight = blend * blend * (3.f - 2.f * blend);
+    const float twilight = (1.f - std::abs(daylight * 2.f - 1.f)) * .45f;
+    auto mix = [](Color a, Color b, float t)
+    {
+        return Color{a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1};
+    };
+    m_WorldLight = mix({.24f, .32f, .49f, 1}, {1.03f, 1.f, .90f, 1}, daylight);
+    m_WorldLight = mix(m_WorldLight, {1.08f, .63f, .37f, 1}, twilight);
+    m_FogColor = mix({.26f, .31f, .38f, 1}, {.46f, .46f, .38f, 1}, daylight);
+    const float dawnDistance = (m_WorldHour - 6.f) / 2.4f;
+    const float dawnMist = std::exp(-dawnDistance * dawnDistance);
+    m_FogDensity = .045f + dawnMist * .095f + (1.f - daylight) * .035f;
+    // Periodic world coordinates preserve precision and keep the mist anchored while moving the camera.
+    m_FogTransform = {static_cast<float>(std::fmod(cameraX, 512.0)),
+                      static_cast<float>(std::fmod(cameraY, 512.0)),
+                      (std::max)(zoom, .01f),
+                      static_cast<float>(std::fmod(seconds * .015, tau))};
+}
+
+void Renderer::AddWorldLight(Point2 center, float radius, float strength)
+{
+    if (m_WorldLights.size() >= 12 || radius <= 0 || strength <= 0 || center.x < -radius ||
+        center.x > m_Width + radius || center.y < -radius || center.y > m_Height + radius)
+    {
+        return;
+    }
+    m_WorldLights.push_back({center.x, center.y, radius, strength});
 }
 
 void Renderer::BeginOverlay()
@@ -457,7 +503,8 @@ float Renderer::Text(float x, float y, const std::wstring& text, Color color, fl
                     Rect(run.x, run.y, run.width, 1, {1, 1, 1, run.alpha});
                 }
             },
-            color);
+            color,
+            false);
         x += glyph.advance * scale;
     }
     return y + lineHeight;

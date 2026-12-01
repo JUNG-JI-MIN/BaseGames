@@ -224,6 +224,10 @@ void World::SyncScene(Renderer& renderer)
                 {
                     continue;
                 }
+                if (tile.prop == Prop::Fire)
+                {
+                    renderer.AddWorldLight(position, 115 * m_Zoom, boosted ? 1.3f : 1.f);
+                }
                 PlaceActor(
                     prop,
                     name,
@@ -239,7 +243,8 @@ void World::SyncScene(Renderer& renderer)
                                                           static_cast<Coord>(std::floor(world.y)));
                             if (town >= 0)
                             {
-                                const bool alongX = std::abs(std::floor(world.y) - std::floor(m_Towns[town].y)) == 18;
+                                const bool alongX =
+                                    std::abs(std::floor(world.y) - std::floor(m_Towns[town].y)) == 18;
                                 DrawBoundary(r, town, alongX, world);
                             }
                             return;
