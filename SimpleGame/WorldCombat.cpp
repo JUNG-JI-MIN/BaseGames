@@ -56,6 +56,7 @@ void World::RestartLevel()
     m_Drops.clear();
     m_DangerZones.clear();
     m_PathDistances.clear();
+    m_HuntingGroundSpawnIn.fill(0);
     m_ObjectStates.clear();
     m_SpawnSequence = 0;
     m_AnimalSpawnSequence = 0;
@@ -138,7 +139,7 @@ void World::SpawnEnemy()
                                           m_Enemies.end(),
                                           [](const Enemy& enemy)
                                           {
-                                              return !enemy.boss;
+                                              return !enemy.boss && enemy.wildlifeTown < 0;
                                           });
     if (population >= 14 || TownAt(m_PlayerX, m_PlayerY) >= 0)
     {
@@ -150,12 +151,13 @@ void World::SpawnEnemy()
     for (unsigned int choice = 0; choice < 7; ++choice)
     {
         species = static_cast<AnimalSpecies>((m_AnimalSpawnSequence + choice) % 7);
-        const auto count = std::count_if(m_Enemies.begin(),
-                                         m_Enemies.end(),
-                                         [&](const Enemy& enemy)
-                                         {
-                                             return !enemy.boss && enemy.species == species;
-                                         });
+        const auto count =
+            std::count_if(m_Enemies.begin(),
+                          m_Enemies.end(),
+                          [&](const Enemy& enemy)
+                          {
+                              return !enemy.boss && enemy.wildlifeTown < 0 && enemy.species == species;
+                          });
         if (count < 2)
         {
             available = true;
@@ -318,11 +320,6 @@ void World::UpdateCombat(float seconds)
                 }
             }
         }
-        else
-        {
-            UpdateAnimal(enemy, seconds);
-        }
-
         if (enemy.boss && std::hypot(m_PlayerX - enemy.x, m_PlayerY - enemy.y) < .9)
         {
             HurtPlayer(20);
@@ -395,8 +392,14 @@ void World::UpdateCombat(float seconds)
                 if (enemy.health > 0 && std::hypot(enemy.x - shot.x, enemy.y - shot.y) <
                                             (enemy.boss ? .85 : Animal(enemy.species).radius))
                 {
-                    enemy.health -= shot.damage;
-                    enemy.provoked = 8;
+                    if (enemy.boss)
+                    {
+                        enemy.health -= shot.damage;
+                    }
+                    else
+                    {
+                        DamageAnimal(enemy, shot.damage, m_PlayerPersonId);
+                    }
                     shot.remaining = 0;
                     break;
                 }
@@ -413,46 +416,23 @@ void World::UpdateCombat(float seconds)
 
     for (const Enemy& enemy : m_Enemies)
     {
-        if (enemy.health > 0)
+        if (!enemy.boss || enemy.health > 0)
         {
             continue;
         }
 
-        if (enemy.boss)
-        {
-            m_LevelCleared = true;
-            m_Drops.push_back({enemy.x, enemy.y, DropKind::Crystal, 60});
-            m_Drops.push_back({enemy.x + .2, enemy.y, DropKind::Upgrade, 2});
-            m_Drops.push_back({enemy.x, enemy.y + .2, DropKind::Healing, 50});
-            m_Player.hope += 20;
-            Record(Key(18, 3), L"잿빛 파수꾼을 쓰러뜨렸다. 레벨 1 완료. 변경에 잠시 평온이 돌아왔다.");
-        }
-        else
-        {
-            PerformanceLog::Get().Event(
-                "animal_hunted", "id=" + std::to_string(enemy.id) + " species=" + Animal(enemy.species).id);
-            ++m_Kills;
-            ++m_Player.hunts;
-            m_Player.growth[0].Add(.3f);
-            // Guaranteed cadence teaches all three drops; randomness cannot block progression.
-            m_Drops.push_back({enemy.x, enemy.y, DropKind::Crystal, 8});
-            if (m_Kills % 3 == 0)
-            {
-                m_Drops.push_back({enemy.x + .15, enemy.y, DropKind::Healing, 25});
-            }
-            if (m_Kills % 4 == 0)
-            {
-                m_Drops.push_back({enemy.x, enemy.y + .15, DropKind::Upgrade, 1});
-            }
-        }
+        m_LevelCleared = true;
+        m_Drops.push_back({enemy.x, enemy.y, DropKind::Crystal, 60});
+        m_Drops.push_back({enemy.x + .2, enemy.y, DropKind::Upgrade, 2});
+        m_Drops.push_back({enemy.x, enemy.y + .2, DropKind::Healing, 50});
+        m_Player.hope += 20;
+        Record(Key(18, 3), L"잿빛 파수꾼을 쓰러뜨렸다. 레벨 1 완료. 변경에 잠시 평온이 돌아왔다.");
     }
     m_Enemies.erase(std::remove_if(m_Enemies.begin(),
                                    m_Enemies.end(),
-                                   [&](const Enemy& enemy)
+                                   [](const Enemy& enemy)
                                    {
-                                       return enemy.health <= 0 ||
-                                              (!enemy.boss &&
-                                               std::hypot(enemy.x - m_PlayerX, enemy.y - m_PlayerY) > 22);
+                                       return enemy.health <= 0;
                                    }),
                     m_Enemies.end());
     if (m_LevelCleared)
@@ -462,8 +442,18 @@ void World::UpdateCombat(float seconds)
 
     for (Drop& drop : m_Drops)
     {
-        drop.age += seconds;
+        if (drop.amount <= 0 || (drop.kind == DropKind::GameLoot && drop.owner != 0 &&
+                                 drop.owner != m_PlayerPersonId && drop.age < 8))
+        {
+            continue;
+        }
         double distance = std::hypot(m_PlayerX - drop.x, m_PlayerY - drop.y);
+        if (drop.kind == DropKind::GameLoot &&
+            (distance >= m_Player.PickupRange() || !ClearShot(drop.x, drop.y, m_PlayerX, m_PlayerY)))
+        {
+            drop.attracted = false;
+            continue;
+        }
         if (distance < m_Player.PickupRange())
         {
             drop.attracted = true;
@@ -486,6 +476,14 @@ void World::UpdateCombat(float seconds)
             {
                 m_Player.health += drop.amount;
             }
+            else if (drop.kind == DropKind::GameLoot)
+            {
+                m_Player.food += drop.meat;
+                m_Player.goods += drop.amount;
+                m_Notice = L"고기 " + std::to_wstring(drop.meat) + L"개와 전리품 " +
+                           std::to_wstring(drop.amount) + L"개를 주웠다. 마을에서 전리품을 팔 수 있다.";
+                m_NoticeSeconds = 4;
+            }
             else
             {
                 m_Player.weaponRank = (std::min)(10, m_Player.weaponRank + drop.amount);
@@ -497,14 +495,6 @@ void World::UpdateCombat(float seconds)
             drop.amount = 0;
         }
     }
-    m_Drops.erase(std::remove_if(m_Drops.begin(),
-                                 m_Drops.end(),
-                                 [](const Drop& drop)
-                                 {
-                                     return drop.amount == 0 || drop.age > 180;
-                                 }),
-                  m_Drops.end());
-
     if (!m_BossSpawned && m_Kills >= 12 && m_CrystalsCollected >= 5 && m_Player.combatLevel >= 3 &&
         m_Player.weaponRank >= 1)
     {

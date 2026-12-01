@@ -38,7 +38,7 @@ void World::InitializeSettlements()
         town.fieldSite = static_cast<int>(m_Sites.size());
         m_Sites.push_back({town.name + L" 공동 밭", town.x - 20, town.y + 12, 0, 60, 60});
         town.huntSite = static_cast<int>(m_Sites.size());
-        m_Sites.push_back({town.name + L" 사냥터", town.x + 23, town.y - 13, 1, 30, 30});
+        m_Sites.push_back({town.name + L" 사냥터", town.x + 23, town.y - 13, 1, 0, 4});
         town.ruinSite = static_cast<int>(m_Sites.size());
         m_Sites.push_back({town.name + L" 유적", town.x - 22, town.y - 21, 2, 30, 30});
         GenerateVillageLayout(i);

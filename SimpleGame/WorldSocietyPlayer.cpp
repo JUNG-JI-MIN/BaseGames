@@ -348,6 +348,12 @@ void World::WorkNearby()
     }
     if (closest)
     {
+        if (closest->kind == 1)
+        {
+            m_Notice = L"T로 사냥을 켜고 야생동물을 쓰러뜨린 뒤 떨어진 전리품을 주우세요.";
+            m_NoticeSeconds = 5;
+            return;
+        }
         if (closest->stock < 1 || m_Player.stamina < 8)
         {
             m_Notice = L"자원이 회복될 때까지 기다리거나 기력을 회복하세요.";
@@ -367,19 +373,9 @@ void World::WorkNearby()
         else
         {
             m_Player.emotion = L"스스로 양식을 마련한 안도";
-            m_Player.food += closest->kind == 0 ? 3 : 2;
+            m_Player.food += 3;
             m_Player.growth[0].Add(1);
-            if (closest->kind == 0)
-            {
-                ++m_Player.farms;
-            }
-            if (closest->kind == 1)
-            {
-                ++m_Player.hunts;
-                ++m_Player.goods;
-                HurtPlayer(3);
-                AddExperience(3);
-            }
+            ++m_Player.farms;
         }
         Record(Key(static_cast<Coord>(closest->x), static_cast<Coord>(closest->y)),
                closest->name + L"에서 활동했다. 같은 자원을 NPC와 함께 사용한다.");
@@ -395,7 +391,7 @@ void World::WorkNearby()
     }
     else
     {
-        m_Notice = L"식량이 없습니다. 공동 밭·사냥터·유적 표식 가까이에서 V를 누르세요.";
+        m_Notice = L"식량이 없습니다. 공동 밭에서 V로 일하거나 야생동물을 사냥하세요.";
         m_NoticeSeconds = 5;
     }
     m_Player.Clamp();

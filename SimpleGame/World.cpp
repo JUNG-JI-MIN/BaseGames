@@ -279,6 +279,7 @@ void World::Update(float seconds, float screenX, float screenY, int width, int h
 {
     InitializeSociety();
     const float realSeconds = seconds;
+    UpdateWildlife(realSeconds);
     // Conversation and inspectors stop input, never the society simulation.
     if (m_Defeated)
     {

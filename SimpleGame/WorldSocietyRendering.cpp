@@ -201,7 +201,7 @@ void World::DrawNpc(Renderer& r, const SocietyNpc& npc, const ActorTransform& tr
             },
             tint);
     }
-    if (npc.regionalFood > 0 || (npc.returningToMarket && (npc.food > 2 || npc.goods > 0)))
+    if (npc.regionalFood > 0 || npc.goods > 0 || (npc.returningToMarket && npc.food > 2))
     {
         r.DrawCachedMesh(
             "village/carried-sack/v1",
@@ -245,16 +245,6 @@ void World::DrawNpcWork(Renderer& r, const SocietyNpc& npc, const ActorTransform
                point(26, -20 + lift),
                point(17, -16 + lift),
                {.98f, .96f, .8f, 1});
-    }
-    else if (npc.workGoal == NpcGoal::Hunt)
-    {
-        color = {1.25f, .65f, .35f, 1};
-        r.Quad(point(10, -40), point(24, -29), point(21, -29), point(9, -38), {.65f, .43f, .23f, 1});
-        r.Quad(point(21, -29), point(24, -29), point(10, -18), point(9, -20), {.65f, .43f, .23f, 1});
-        r.Rect(origin.x + 9 * scale, origin.y - 39 * scale, scale, 21 * scale, {.9f, .87f, .7f, 1});
-        const float flight = std::fmod(elapsed * 1.5f, 1.f) * 15;
-        r.Rect(origin.x + (8 + flight) * scale, origin.y - 30 * scale, 16 * scale, scale, color);
-        r.Triangle(point(24 + flight, -32), point(28 + flight, -30), point(24 + flight, -28), color);
     }
     else if (npc.workGoal == NpcGoal::Process)
     {
@@ -351,6 +341,20 @@ void World::SyncSocietyScene(Renderer& renderer)
                            if (const auto* person = Npc(id))
                            {
                                DrawNpcWork(r, *person, at);
+                           }
+                       });
+        }
+        if (npc.alive && npc.attackUntil > m_SocietyTime)
+        {
+            PlaceActor(name + "/attack",
+                       name,
+                       ActorLayer::Projectile,
+                       {},
+                       [this, id](Renderer& r, const ActorTransform& at, float)
+                       {
+                           if (const auto* person = Npc(id))
+                           {
+                               DrawNpcAttack(r, *person, at);
                            }
                        });
         }
@@ -504,12 +508,13 @@ void World::SyncSocietyScene(Renderer& renderer)
                 {
                     return;
                 }
+                const auto& site = m_Sites[i];
                 r.Text(p.x - 65 * m_Zoom,
                        p.y,
-                       m_Sites[i].name + L" [V] " + std::to_wstring(static_cast<int>(m_Sites[i].stock)),
+                       site.name + (site.kind == 1 ? L" [T] " : L" [V] ") +
+                           std::to_wstring(static_cast<int>(site.stock)),
                        {.85f, .78f, .56f, 1},
                        14 * m_Zoom);
-                const auto& site = m_Sites[i];
                 const float fullness = site.capacity > 0 ? site.stock / site.capacity : 0;
                 const Color colors[] = {{.82f, .69f, .32f, 1}, {.60f, .72f, .39f, 1}, {.49f, .73f, .72f, 1}};
                 r.Rect(
