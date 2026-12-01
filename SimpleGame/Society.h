@@ -85,6 +85,7 @@ struct TownKnowledge
 
 struct SocietyNpc
 {
+    static constexpr float AttackEffectSeconds = .42f;
     int id = 0;
     std::wstring name;
     // Resolve once; relocation never changes an NPC's authored appearance.
@@ -118,6 +119,11 @@ struct SocietyNpc
     int gold = 20, food = 3, goods = 0, morality = 0;
     int wood = 0, stone = 0;
     float hitFlash = 0;
+    unsigned int wildlifeThreat = 0;
+    double wildlifeThreatUntil = 0;
+    bool hasHuntLoot = false;
+    double attackX = 0, attackY = 0, attackUntil = 0, attackAt = 0;
+    bool rangedAttack = false;
     float decisionIn = 0, actionIn = 0, goalAge = 0, conversation = 0, pathIn = 0;
     double workUntil = 0;
     NpcGoal workGoal = NpcGoal::Rest;
@@ -139,7 +145,14 @@ struct SocietyNpc
     bool IsWorking(double time) const
     {
         return alive && !animationMoving && conversation <= 0 && threatTime <= 0 && goal == workGoal &&
-               time < workUntil;
+               time < workUntil && time >= attackUntil;
+    }
+
+    bool CanFightWildlife() const
+    {
+        return !retired && health > maxHealth * .5f &&
+               (profession == Profession::Hunter || profession == Profession::Guard ||
+                personality.aggression > personality.caution);
     }
 
     float HealthCapacity() const

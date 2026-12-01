@@ -340,6 +340,17 @@ void World::SyncScene(Renderer& renderer)
 
     for (const Enemy& enemy : m_Enemies)
     {
+        if (enemy.health <= 0)
+        {
+            continue;
+        }
+        const Point2 p = Project(enemy.x, enemy.y, 0, renderer);
+        const float margin = (enemy.boss ? 360.f : 160.f) * m_Zoom;
+        if (p.x < -margin || p.x > renderer.Width() + margin || p.y < -margin ||
+            p.y > renderer.Height() + margin)
+        {
+            continue;
+        }
         const std::string name = "world/enemies/" + std::to_string(enemy.id);
         PlaceActor(name,
                    "world/enemies",
@@ -356,6 +367,13 @@ void World::SyncScene(Renderer& renderer)
     }
     for (const Drop& drop : m_Drops)
     {
+        const Point2 p = Project(drop.x, drop.y, 0, renderer);
+        const float margin = 75 * m_Zoom;
+        if (drop.amount <= 0 || p.x < -margin || p.x > renderer.Width() + margin || p.y < -margin ||
+            p.y > renderer.Height() + margin)
+        {
+            continue;
+        }
         PlaceActor("world/drops/" + std::to_string(drop.actorId),
                    "world/drops",
                    ActorLayer::Drop,

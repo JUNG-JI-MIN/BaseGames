@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "World.h"
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -54,6 +55,16 @@ void World::DrawDrop(Renderer& r, const Drop& drop, const ActorTransform& transf
                      m_Zoom * transform.scale,
                      [&]()
                      {
+                         if (drop.kind == DropKind::GameLoot)
+                         {
+                             const Color leather{.66f, .36f, .19f, 1};
+                             const Color cord{.92f, .72f, .39f, 1};
+                             r.Ellipse({0, 0}, 9, 6, leather);
+                             r.Quad({-6, -5}, {-9, -11}, {5, -11}, {7, -5}, leather);
+                             r.Rect(-7, -6, 14, 2, cord);
+                             r.Ellipse({1, 1}, 3, 2, cord);
+                             return;
+                         }
                          const Color color =
                              drop.kind == DropKind::Crystal
                                  ? Color{.25f, 1.3f, 1.6f, 1}
@@ -69,6 +80,60 @@ void World::DrawDrop(Renderer& r, const Drop& drop, const ActorTransform& transf
                              r.Quad({0, -7}, {5, 0}, {0, 7}, {-5, 0}, color);
                          }
                      });
+    if (drop.kind == DropKind::GameLoot && std::hypot(drop.x - m_PlayerX, drop.y - m_PlayerY) < 5)
+    {
+        r.Text(origin.x - 17 * m_Zoom, origin.y - 30 * m_Zoom, L"전리품", {.96f, .78f, .46f, 1}, 12 * m_Zoom);
+    }
+}
+
+void World::DrawNpcAttack(Renderer& r, const SocietyNpc& npc, const ActorTransform& transform) const
+{
+    const float progress = (std::clamp)(1.f - static_cast<float>(npc.attackUntil - m_SocietyTime) /
+                                                  SocietyNpc::AttackEffectSeconds,
+                                        0.f,
+                                        1.f);
+    const float fade = 1 - progress;
+    const float scale = m_Zoom * transform.scale;
+    const Point2 origin = Project(transform.x, transform.y, 20, r);
+    const Point2 impact = Project(npc.attackX, npc.attackY, npc.rangedAttack ? 12.f : 20.f, r);
+    const float dx = impact.x - origin.x, dy = impact.y - origin.y;
+    if (npc.rangedAttack)
+    {
+        const float head = (std::min)(1.f, progress * 5);
+        const float tail = (std::max)(0.f, head - .48f);
+        r.Quad({origin.x + dx * tail, origin.y + dy * tail - scale},
+               {origin.x + dx * head, origin.y + dy * head - 2 * scale},
+               {origin.x + dx * head, origin.y + dy * head + 2 * scale},
+               {origin.x + dx * tail, origin.y + dy * tail + scale},
+               {1.55f, 1.2f, .51f, fade});
+    }
+    else
+    {
+        const float angle = std::atan2(dy, dx) - 1.1f + progress * 1.6f;
+        auto arc = [&](float offset, float radius) -> Point2
+        {
+            return {origin.x + std::cos(angle + offset) * radius * scale,
+                    origin.y + std::sin(angle + offset) * radius * scale};
+        };
+        for (int segment = 0; segment < 5; ++segment)
+        {
+            const float start = segment * .25f, end = start + .25f;
+            r.Quad(arc(start, 18), arc(end, 18), arc(end, 25), arc(start, 25), {1.5f, .82f, .36f, fade});
+        }
+    }
+    if (!npc.rangedAttack || progress > .15f)
+    {
+        const float size = (3 + 6 * progress) * scale;
+        const Color spark{1.55f, 1.3f, .66f, fade};
+        r.Triangle({impact.x - size, impact.y - size},
+                   {impact.x, impact.y - size * .3f},
+                   {impact.x - size * .3f, impact.y},
+                   spark);
+        r.Triangle({impact.x + size, impact.y + size},
+                   {impact.x, impact.y + size * .3f},
+                   {impact.x + size * .3f, impact.y},
+                   spark);
+    }
 }
 
 void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float height) const
@@ -86,6 +151,10 @@ void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float h
     options.seconds = enemy.boss ? m_SocietyTime : enemy.animationSeconds;
     options.clip = enemy.moving ? (enemy.running ? "Run" : "Walk") : "Idle";
     options.yaw = enemy.facing;
+    if (enemy.hitFlash > 0)
+    {
+        options.tint = {1.65f, .68f, .52f, 1};
+    }
     const char* role = enemy.boss ? "enemy.boss" : Animal(enemy.species).role;
     if (!r.Assets().DrawRole(r, role, p, s, options))
     {
@@ -130,14 +199,15 @@ void World::DrawEnemy(Renderer& r, const Enemy& enemy, float actorScale, float h
         {
             top = asset->Size().y * 32 + 12;
         }
+        const bool chasing = enemy.behavior == AnimalBehavior::Chase;
         const std::wstring caption =
             Animal(enemy.species).name + std::wstring(enemy.behavior == AnimalBehavior::Flee ? L" · 도주"
-                                                      : AnimalHostile(enemy)                 ? L" · 위협"
+                                                      : chasing                              ? L" · 추격"
                                                                                              : L"");
         r.Text(p.x - 20 * s,
                p.y - (top + 18) * s,
                caption,
-               AnimalHostile(enemy) ? Color{.94f, .57f, .40f, 1} : Color{.78f, .84f, .68f, 1},
+               chasing ? Color{.94f, .57f, .40f, 1} : Color{.78f, .84f, .68f, 1},
                12 * s);
     }
     r.Rect(p.x - 14 * s, p.y - top * s, 28 * s, 3 * s, {.08f, .09f, .09f, 1});

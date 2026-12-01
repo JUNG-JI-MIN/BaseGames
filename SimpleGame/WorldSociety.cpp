@@ -205,10 +205,6 @@ void World::InitializeSociety()
             npc.food = 2 + static_cast<int>((routine >> 16) % 6);
             npc.personality.greed = .8f;
         }
-        if (npc.profession == Profession::Hunter && routine % 3 == 0)
-        {
-            npc.goods = npc.unprocessedGoods = 1;
-        }
         if (npc.profession == Profession::Farmer)
         {
             npc.personality.empathy = .8f;
@@ -571,6 +567,10 @@ void World::DecideNpc(SocietyNpc& npc)
             offer(NpcGoal::Raid, 92, m_PlayerX, m_PlayerY, m_PlayerPersonId);
         }
     }
+    if (npc.wildlifeThreatUntil > m_SocietyTime && !npc.CanFightWildlife())
+    {
+        offer(NpcGoal::Flee, 175, rest.first, rest.second);
+    }
     if (npc.threatTime > 0)
     {
         offer(NpcGoal::Flee, 120 + npc.personality.caution * 20, rest.first, rest.second);
@@ -791,18 +791,24 @@ void World::NpcDied(SocietyNpc& npc, int killer)
     }
     npc.gold = npc.food = npc.goods = npc.wood = npc.stone = 0;
     npc.unprocessedGoods = 0;
+    npc.hasHuntLoot = false;
+    npc.wildlifeThreat = 0;
+    npc.wildlifeThreatUntil = npc.attackAt = npc.attackUntil = 0;
     npc.returningToMarket = false;
     npc.health = 0;
     npc.alive = false;
     npc.route.clear();
     npc.recovery = npc.essential ? 60.f : 0.f;
-    SocietyEvent("defeat",
-                 killer,
-                 npc.id,
-                 npc.name + (npc.essential ? L"이(가) 쓰러졌다. 치료소에서 회복할 예정이다."
-                                           : L"이(가) 사망했다. 소지품이 승자에게 이전되었다."),
-                 npc.x,
-                 npc.y);
+    std::wstring outcome;
+    if (npc.essential)
+    {
+        outcome = L"이(가) 쓰러졌다. 치료소에서 회복할 예정이다.";
+    }
+    else
+    {
+        outcome = killer ? L"이(가) 사망했다. 소지품이 승자에게 이전되었다." : L"이(가) 사망했다.";
+    }
+    SocietyEvent("defeat", killer, npc.id, npc.name + outcome, npc.x, npc.y);
 }
 
 void World::MarkNpcWork(SocietyNpc& npc)
@@ -867,6 +873,10 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
     if (npc.decisionIn <= 0)
     {
         DecideNpc(npc);
+    }
+    if (StepNpcWildlife(npc, seconds))
+    {
+        return;
     }
     if (npc.conversation > 0 && npc.threatTime == 0)
     {
@@ -939,9 +949,11 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
                 npc.route.clear();
             }
         }
-        if (distance < 1.1 && npc.actionIn <= 0 && ClearShot(npc.x, npc.y, x, y))
+        if (distance < 1.1 && npc.actionIn <= 0 && m_SocietyTime >= npc.attackAt &&
+            ClearShot(npc.x, npc.y, x, y))
         {
             npc.actionIn = npc.AttackCooldown();
+            MarkNpcAttack(npc, x, y, false);
             if (player)
             {
                 if (npc.profession != Profession::Guard && npc.threat != m_PlayerPersonId &&
@@ -1039,10 +1051,16 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
         }
         npc.emotion = L"다시 살아갈 여유";
     }
-    else if (npc.goal == NpcGoal::Farm || npc.goal == NpcGoal::Hunt || npc.goal == NpcGoal::Study)
+    else if (npc.goal == NpcGoal::Hunt)
     {
-        const int site =
-            ActivitySite(npc, npc.goal == NpcGoal::Farm ? 0 : (npc.goal == NpcGoal::Hunt ? 1 : 2));
+        npc.blockedGoal = NpcGoal::Hunt;
+        npc.blockedUntil = 8;
+        npc.decisionIn = 0;
+        npc.emotion = L"사냥감을 찾지 못해 다른 일을 살펴본다";
+    }
+    else if (npc.goal == NpcGoal::Farm || npc.goal == NpcGoal::Study)
+    {
+        const int site = ActivitySite(npc, npc.goal == NpcGoal::Farm ? 0 : 2);
         if (m_Sites[site].stock < 1)
         {
             npc.blockedGoal = npc.goal;
@@ -1069,19 +1087,9 @@ void World::StepNpc(SocietyNpc& npc, float seconds)
         }
         else
         {
-            npc.food += npc.goal == NpcGoal::Farm ? 3 : 2;
+            npc.food += 3;
             npc.strength += .2f * npc.learning[0];
             npc.agility += .1f * npc.learning[2];
-            if (npc.goal == NpcGoal::Hunt)
-            {
-                if (npc.assignmentTown >= 0)
-                {
-                    npc.assignmentHunted = true;
-                }
-                ++npc.goods;
-                ++npc.unprocessedGoods;
-                npc.health = (std::max)(1.f, npc.health - 3);
-            }
         }
         npc.emotion = npc.goal == NpcGoal::Study ? L"작은 깨달음의 기쁨" : L"오늘의 양식을 마련한 안도";
         Remember(npc,
@@ -1269,7 +1277,10 @@ void World::UpdateSociety(float seconds)
     m_PlayerAttackIn = (std::max)(0.f, m_PlayerAttackIn - seconds);
     for (auto& site : m_Sites)
     {
-        site.stock = (std::min)(site.capacity, site.stock + seconds * (site.kind == 0 ? .25f : .1f));
+        if (site.kind != 1)
+        {
+            site.stock = (std::min)(site.capacity, site.stock + seconds * (site.kind == 0 ? .25f : .1f));
+        }
     }
     for (auto& town : m_Towns)
     {

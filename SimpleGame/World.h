@@ -100,6 +100,9 @@ private:
     void UpdateSociety(float seconds);
     void StepNpc(SocietyNpc& npc, float seconds);
     void MarkNpcWork(SocietyNpc& npc);
+    void MarkNpcAttack(SocietyNpc& npc, double x, double y, bool ranged);
+    bool StepNpcWildlife(SocietyNpc& npc, float seconds);
+    void ApproachWildlife(SocietyNpc& npc, double x, double y, float seconds);
     void DecideNpc(SocietyNpc& npc);
     void EnsureFarm(SocietyNpc& npc);
     void UpdateVillageLife(float seconds);
@@ -136,6 +139,7 @@ private:
     void SyncSocietyScene(Renderer& renderer);
     void DrawNpc(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
     void DrawNpcWork(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
+    void DrawNpcAttack(Renderer& renderer, const SocietyNpc& npc, const ActorTransform& transform) const;
     static const wchar_t* JobName(Profession job);
     static const wchar_t* GoalName(NpcGoal goal);
     std::vector<SocietyNpc> m_Npcs;
@@ -290,11 +294,20 @@ private:
         float thinkIn = 0, provoked = 0, facing = 0;
         bool moving = false, running = false;
         unsigned int decisions = 0;
+        int wildlifeTown = -1, personTarget = 0, provoker = 0;
+        unsigned int animalTarget = 0;
+        float perceiveIn = 0, hitFlash = 0, updateTime = 0, preyHuntIn = 0;
+        bool returningHome = false;
     };
 
     static const AnimalDefinition& Animal(AnimalSpecies species);
     static const char* AnimalBehaviorId(AnimalBehavior behavior);
     bool AnimalHostile(const Enemy& enemy) const;
+    Enemy* FindAnimal(unsigned int id);
+    void UpdateWildlife(float seconds);
+    void SpawnHuntingGroundAnimals(int town);
+    void ChooseAnimalTarget(Enemy& enemy);
+    void DamageAnimal(Enemy& enemy, float damage, int attacker);
     void UpdateAnimal(Enemy& enemy, float seconds);
     void MoveAnimal(Enemy& enemy, double targetX, double targetY, float speed, float seconds);
 
@@ -309,7 +322,8 @@ private:
     {
         Crystal,
         Upgrade,
-        Healing
+        Healing,
+        GameLoot
     };
 
     struct Drop
@@ -320,6 +334,7 @@ private:
         float age = 0;
         bool attracted = false;
         std::uint64_t actorId = Actor::NextId();
+        int owner = 0, meat = 0;
     };
 
     struct DangerZone
@@ -352,6 +367,7 @@ private:
     std::vector<Drop> m_Drops;
     std::vector<DangerZone> m_DangerZones;
     std::map<Key, int> m_PathDistances;
+    std::array<float, TownCount> m_HuntingGroundSpawnIn{};
     float m_SpawnTimer = 2;
     float m_ShotTimer = 0;
     float m_PathTimer = 0;

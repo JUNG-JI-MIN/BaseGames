@@ -54,7 +54,8 @@ void World::OfferVillageGoals(SocietyNpc& npc,
             offer(NpcGoal::Procure, 85, location.first, location.second, supplier->id);
         }
     }
-    if (npc.profession == Profession::Farmer && npc.returningToMarket)
+    if ((npc.profession == Profession::Farmer && npc.returningToMarket) ||
+        (npc.profession != Profession::Merchant && npc.profession != Profession::Hunter && npc.goods > 0))
     {
         offer(NpcGoal::Supply, 105, market.first, market.second, 0);
     }
@@ -242,7 +243,8 @@ SocietyNpc* World::SupplierFor(const SocietyNpc& merchant)
     double bestScore = -1e30;
     for (auto& supplier : m_Npcs)
     {
-        if (!supplier.alive || supplier.retired || supplier.home != merchant.home)
+        if (!supplier.alive || supplier.retired || supplier.home != merchant.home ||
+            supplier.assignmentTown >= 0)
         {
             continue;
         }
@@ -389,7 +391,8 @@ void World::TradeAtProducer(SocietyNpc& merchant)
                      merchant.x,
                      merchant.y);
     };
-    if (!supplier || !supplier->alive || supplier->retired || supplier->home != merchant.home)
+    if (!supplier || !supplier->alive || supplier->retired || supplier->home != merchant.home ||
+        supplier->assignmentTown >= 0)
     {
         skip();
         return;
@@ -489,6 +492,37 @@ void World::SupplyMarket(SocietyNpc& npc)
                          npc.id,
                          buyer.id,
                          npc.name + L"이(가) 운반한 식량을 " + buyer.name + L"에게 팔았다.",
+                         npc.x,
+                         npc.y);
+            break;
+        }
+    }
+    if (npc.profession != Profession::Merchant && npc.goods > 0 && npc.unprocessedGoods == 0)
+    {
+        const int offerPrice = (std::max)(1, price - 1);
+        for (auto& merchant : m_Npcs)
+        {
+            if (!merchant.alive || merchant.retired || merchant.profession != Profession::Merchant ||
+                merchant.home != npc.destinationTown || merchant.gold < offerPrice ||
+                merchant.threatTime > 0 || merchant.goal == NpcGoal::Flee || merchant.goal == NpcGoal::Raid ||
+                std::hypot(merchant.x - npc.x, merchant.y - npc.y) > 2 ||
+                !ClearShot(npc.x, npc.y, merchant.x, merchant.y))
+            {
+                continue;
+            }
+            const int amount = (std::min)({3, npc.goods, merchant.gold / offerPrice});
+            npc.goods -= amount;
+            merchant.goods += amount;
+            merchant.gold -= amount * offerPrice;
+            npc.gold += amount * offerPrice;
+            merchant.returningToMarket = true;
+            merchant.decisionIn = 0;
+            traded = true;
+            SocietyEvent("hunt_merchant_sale",
+                         npc.id,
+                         merchant.id,
+                         npc.name + L"이(가) 상인 " + merchant.name + L"에게 전리품 " +
+                             std::to_wstring(amount) + L"개를 팔았다.",
                          npc.x,
                          npc.y);
             break;
